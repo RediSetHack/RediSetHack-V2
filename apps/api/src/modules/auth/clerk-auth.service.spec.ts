@@ -134,4 +134,31 @@ describe("ClerkAuthService", () => {
     });
     expect(getUser).toHaveBeenCalledWith("user_123");
   });
+  it("reads the role from the Clerk user when the session token has no publicMetadata claim", async () => {
+    const authenticateRequest = vi.fn().mockResolvedValue(
+      signedInState({ email: "admin@example.com", name: "Ada" }),
+    );
+    const getUser = vi.fn().mockResolvedValue({ publicMetadata: { role: "admin" } });
+    const service = new ClerkAuthService({ authenticateRequest, users: { getUser } } as unknown as ClerkRequestClient);
+
+    await expect(service.authenticate(makeRequest())).resolves.toEqual({
+      id: "user_123",
+      email: "admin@example.com",
+      name: "Ada",
+      role: "admin",
+    });
+    expect(getUser).toHaveBeenCalledWith("user_123");
+  });
+
+  it("does not call Clerk when the session token carries email and publicMetadata", async () => {
+    const authenticateRequest = vi.fn().mockResolvedValue(
+      signedInState({ email: "a@example.com", name: "Ada", publicMetadata: {} }),
+    );
+    const getUser = vi.fn();
+    const service = new ClerkAuthService({ authenticateRequest, users: { getUser } } as unknown as ClerkRequestClient);
+
+    await service.authenticate(makeRequest());
+
+    expect(getUser).not.toHaveBeenCalled();
+  });
 });

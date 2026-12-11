@@ -49,7 +49,8 @@ Put each public service behind HTTPS (platform TLS or a reverse proxy). The API 
    ```json
    {
      "email": "{{user.primary_email_address}}",
-     "name": "{{user.full_name}}"
+     "name": "{{user.full_name}}",
+     "publicMetadata": "{{user.public_metadata}}"
    }
    ```
 4. Add the **webhook**: endpoint `https://<api-domain>/v1/api/clerk/webhook`, events `user.deleted` (required: erases the learner's data when the Clerk account is deleted), plus `user.created` and `user.updated` (backstop for email/role changes; signup itself syncs via `/v1/api/user/sync`). Copy the signing secret (`whsec_...`) into `CLERK_WEBHOOK_SECRET`. Without it the endpoint answers 503 and Clerk-side deletions never reach the database; the API still boots and login works.
