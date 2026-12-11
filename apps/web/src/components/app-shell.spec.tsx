@@ -225,6 +225,13 @@ describe("Taskbar: Active window button & mobile layout", () => {
     expect(html).not.toMatch(/<a[^>]*aria-current="page"[^>]*href="\/map"/);
   });
 
+  it("marks the CTF window button active on /ctf", () => {
+    const html = renderToStaticMarkup(
+      <Taskbar currentPath="/ctf" isAdmin={false} isContributor={false} />,
+    );
+    expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*href="\/ctf"/);
+  });
+
   it("switches active state when navigating to /codelab", () => {
     const html = renderToStaticMarkup(
       <Taskbar currentPath="/codelab" isAdmin={false} isContributor={false} />,
@@ -233,20 +240,21 @@ describe("Taskbar: Active window button & mobile layout", () => {
     expect(html).not.toMatch(/<a[^>]*aria-current="page"[^>]*href="\/quests"/);
   });
 
-  it("renders 5 window buttons in mobile grid without horizontal scroll", () => {
+  it("renders 6 window buttons in mobile grid without horizontal scroll", () => {
     const html = renderToStaticMarkup(
       <Taskbar currentPath="/map" isAdmin={false} isContributor={false} />,
     );
-    // 5 buttons present
+    // 6 buttons present
     expect(html).toContain('href="/map"');
     expect(html).toContain('href="/quests"');
     expect(html).toContain('href="/codelab"');
+    expect(html).toContain('href="/ctf"');
     expect(html).toContain('href="/leaderboard"');
     expect(html).toContain('href="/profile"');
 
     // Desktop controls hidden on mobile
     expect(html).toContain("hidden sm:block");
-    expect(html).toContain("grid-cols-5");
+    expect(html).toContain("grid-cols-6");
     expect(html).toContain("overflow-x-hidden");
   });
 });

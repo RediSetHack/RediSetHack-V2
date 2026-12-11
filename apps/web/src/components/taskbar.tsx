@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useClerk } from "@clerk/nextjs";
 import {
+  Bug,
   Flag,
   FolderEdit,
   Gamepad2,
@@ -24,13 +25,13 @@ const WINDOW_BUTTONS = [
   { href: "/map", label: "Map", icon: Map },
   { href: "/quests", label: "Quests", icon: Flag },
   { href: "/codelab", label: "Codelab", icon: Terminal },
+  { href: "/ctf", label: "CTF", icon: Bug },
   { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
   { href: "/profile", label: "Profile", icon: User },
 ] as const;
 
 const START_ENTRIES = [
   ...WINDOW_BUTTONS.map((e) => ({ ...e, section: "app" as const })),
-  { href: "/ctf", label: "CTF", icon: Flag, section: "more" as const },
   { href: "/side-quests", label: "Side Quests", icon: Gamepad2, section: "more" as const },
   { href: "/discover", label: "Discover", icon: LayoutGrid, section: "more" as const },
 ];
@@ -137,7 +138,7 @@ export function Taskbar({
         )}
       </div>
 
-      <ul className="grid w-full grid-cols-5 gap-1 sm:mx-auto sm:flex sm:w-auto sm:items-center">
+      <ul className="grid w-full grid-cols-6 gap-1 sm:mx-auto sm:flex sm:w-auto sm:items-center">
         {WINDOW_BUTTONS.map((button) => {
           const active = pathname.startsWith(button.href);
           return (
