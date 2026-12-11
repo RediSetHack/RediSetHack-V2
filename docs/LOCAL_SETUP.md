@@ -48,7 +48,7 @@ The API reads `apps/api/.env`; the `packages/db` scripts look for a `.env` at th
 | `CLERK_SECRET_KEY` | **yes** | `sk_test_...` | Clerk > API Keys. |
 | `CLERK_PUBLISHABLE_KEY` | **yes** | `pk_test_...` | Clerk > API Keys. |
 | `CLERK_WEBHOOK_SECRET` | no (local) | `whsec_...` | Without it the webhook endpoint returns 503; fine for local dev. |
-| `CODE_EXECUTION_API_URL` | no | `https://emkc.org/api/v2/piston` | Codelab runner; defaults to the public Piston API. |
+| `CODE_EXECUTION_API_URL` | no | `http://localhost:2000/api/v2` | Codelab runner. `docker compose up -d postgres` also starts a local Piston on port 2000 and installs python, node, gcc and java (first run downloads them, a few minutes). |
 | `CODE_EXECUTION_SANDBOX_VERIFIED` | no | `false` | Set `true` only after verifying provider isolation in a disposable environment. |
 | `RESEARCH_PSEUDONYM_KEY` | no | 32+ random chars | Only needed for the admin research-export endpoint. Generate with `openssl rand -hex 32`. |
 

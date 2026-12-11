@@ -15,6 +15,44 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    # Starting the DB (even `docker compose up -d postgres`) also starts the Codelab sandbox.
+    depends_on:
+      piston:
+        condition: service_started
+      piston-packages:
+        condition: service_started
+
+  # Self-hosted Piston code runner for Codelab. API: http://localhost:2000/api/v2
+  piston:
+    image: ghcr.io/engineer-man/piston
+    restart: unless-stopped
+    privileged: true # Piston needs it to create its per-job isolation sandboxes
+    ports:
+      - "2000:2000"
+    tmpfs:
+      - /piston/jobs:exec,uid=1000,gid=1000,mode=711
+    volumes:
+      - piston-packages:/piston/packages
+
+  # One-shot: installs the runtimes Codelab supports (gcc covers c and c++).
+  # Packages persist in the volume, so later runs only report "already installed".
+  piston-packages:
+    image: curlimages/curl:8.11.1
+    restart: "no"
+    depends_on:
+      - piston
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until curl -sf http://piston:2000/api/v2/runtimes > /dev/null; do sleep 2; done
+        for lang in python node gcc java; do
+          echo "installing $$lang"
+          curl -s --max-time 900 -X POST http://piston:2000/api/v2/packages \
+            -H 'Content-Type: application/json' \
+            -d "{\"language\":\"$$lang\",\"version\":\"*\"}"
+          echo
+        done
 
 volumes:
   postgres-data:
+  piston-packages:
