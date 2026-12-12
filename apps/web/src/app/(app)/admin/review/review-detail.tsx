@@ -9,23 +9,23 @@ import { API_URL, useToken } from "@/components/admin/use-catalog";
 import { useAdminAccess } from "@/components/admin/admin-access";
 import {
   ApiError,
+  getReviewDraft,
   getReviewHistory,
-  getReviewQueue,
   reviewRevision,
   unpublishRevision,
   type ReviewDecisionInput,
   type ReviewDecisionRecord,
   type ReviewQueueItem,
 } from "@/lib/api-client";
-import { ReviewLesson } from "./review-lesson";
+import { ReviewDraft, kindLabel } from "./review-draft";
 
 /** What the page shows: a queued revision, or the latest one from history once it has left the queue. */
-type Subject = Pick<ReviewQueueItem, "id" | "title" | "lessonContent"> & { ownerId: string | null; revision: number; status: string };
+type Subject = ReviewQueueItem;
 
 /** A Lesson is live when its latest history entry is an approval that created a Stage. */
 export function isPublished(history: readonly ReviewDecisionRecord[]): boolean {
   const latest = history.at(-1);
-  return latest?.decision === "approved" && latest.publishedStageId !== null;
+  return latest?.decision === "approved" && latest.publishedId !== null;
 }
 
 /** The route id as a draft id, or `null` when it isn't a positive integer. */
@@ -114,27 +114,19 @@ export function ReviewDetail({ id }: Readonly<{ id: string }>) {
           setStatus("not-found");
           return;
         }
-        const [queue, records] = await Promise.all([
-          getReviewQueue(API_URL, token),
-          getReviewHistory(API_URL, token, draftId).catch((cause: unknown) => {
-            // No history means the draft does not exist: "not found", not a failure.
-            if (cause instanceof ApiError && cause.status === 404) return null;
-            throw cause;
-          }),
-        ]);
+        const notFound = (cause: unknown) => {
+          if (cause instanceof ApiError && cause.status === 404) return null;
+          throw cause;
+        };
+        const [draft, records] = await Promise.all([getReviewDraft(API_URL, token, draftId).catch(notFound), getReviewHistory(API_URL, token, draftId).catch(notFound)]);
         if (cancelled) return;
-        const sorted = [...(records ?? [])].sort((a, b) => a.id - b.id);
-        const queued = queue.find((item) => item.id === draftId);
-        const latest = sorted.at(-1);
-        if (queued) {
-          setSubject({ ...queued, revision: queued.submittedRevision ?? queued.revision });
-        } else if (latest) {
-          setSubject({ id: draftId, title: latest.title, lessonContent: latest.lessonContent, ownerId: null, revision: latest.revision, status: latest.decision });
+        if (draft) {
+          setSubject({ ...draft, revision: draft.submittedRevision ?? draft.revision });
         } else {
           setStatus("not-found");
           return;
         }
-        setHistory(sorted);
+        setHistory([...(records ?? [])].sort((a, b) => a.id - b.id));
         setStatus("ready");
       } catch (cause) {
         // A canceled request must not report: the page that replaced this one
@@ -178,7 +170,7 @@ export function ReviewDetail({ id }: Readonly<{ id: string }>) {
     setBusy(true);
     try {
       await unpublishRevision(API_URL, token, subject.id, unpublishReason.trim());
-      toast.push("Lesson unpublished.");
+      toast.push(`${kindLabel(subject)} unpublished.`);
       router.push("/admin/review");
     } catch (cause) {
       if (report(cause)) return;
@@ -204,7 +196,8 @@ export function ReviewDetail({ id }: Readonly<{ id: string }>) {
         <div className="flex flex-col gap-3">
           <dl className="grid grid-cols-2 gap-2 font-body text-sm sm:grid-cols-3">
             {[
-              ["Contributor", subject.ownerId ?? "—"],
+              ["Kind", kindLabel(subject)],
+              ["Contributor", subject.ownerId],
               ["Revision", subject.revision],
               ["Status", subject.status],
             ].map(([label, value]) => (
@@ -215,7 +208,7 @@ export function ReviewDetail({ id }: Readonly<{ id: string }>) {
             ))}
           </dl>
           <div className="border-t-2 border-border pt-3">
-            <ReviewLesson blocks={subject.lessonContent} />
+            <ReviewDraft draft={subject} />
           </div>
         </div>
       </Window>

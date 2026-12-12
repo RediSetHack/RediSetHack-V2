@@ -14,6 +14,7 @@ import { ContributorDrafts } from "./contributor-drafts";
 
 function makeDraft(overrides: Partial<ContributorDraftItem> = {}): ContributorDraftItem {
   return {
+    kind: "stage",
     id: 1,
     zoneId: 2,
     title: "Loops in disguise",
@@ -25,7 +26,7 @@ function makeDraft(overrides: Partial<ContributorDraftItem> = {}): ContributorDr
     updatedAt: "2026-10-19T00:00:00Z",
     submittedAt: null,
     ...overrides,
-  };
+  } as ContributorDraftItem;
 }
 
 describe("Contributor drafts", () => {
@@ -58,7 +59,21 @@ describe("Contributor drafts", () => {
       <ContributorDrafts apiUrl="http://api.test" initial={[]} />,
     );
 
-    expect(markup).toContain("No drafts yet. Start one to propose a new Stage.");
+    expect(markup).toContain("No drafts yet. Propose a Zone, Stage, Quest or CTF challenge below.");
     expect(markup).toContain("NEW DRAFT");
+  });
+
+  it("offers every kind of content and a visual lesson builder instead of raw JSON", () => {
+    const markup = renderToStaticMarkup(<ContributorDrafts apiUrl="http://api.test" initial={[]} />);
+    for (const kind of ["ZONE", "STAGE", "QUEST", "CTF"]) expect(markup).toContain(`>${kind}<`);
+    expect(markup).toContain('id="draft-parent"');
+    expect(markup).toContain("PREVIEW LESSON");
+    expect(markup).not.toContain("JSON");
+    expect(markup).not.toContain("Zone (chapter) id");
+  });
+
+  it("labels each draft with its kind", () => {
+    const ctf = makeDraft({ kind: "ctf", stageId: 3, category: "web", difficulty: "beginner", brief: "b", artifactName: "a.html", artifact: "x" } as never);
+    expect(renderToStaticMarkup(<ContributorDrafts apiUrl="http://api.test" initial={[ctf]} />)).toContain("CTF · Rev 2");
   });
 });

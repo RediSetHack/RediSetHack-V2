@@ -6,7 +6,8 @@ import { ClipboardCheck } from "lucide-react";
 import { EmptyState, Table, Td, Th, Window, buttonClasses } from "@/components/y2k";
 import { API_URL, useCatalog, useToken } from "@/components/admin/use-catalog";
 import { useAdminAccess } from "@/components/admin/admin-access";
-import { ApiError, getReviewQueue, type ReviewQueueItem, type Zone } from "@/lib/api-client";
+import { ApiError, getReviewQueue, type ReviewQueueItem } from "@/lib/api-client";
+import { kindInfo, parentLabel } from "@/lib/contributor-draft-form";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -15,15 +16,15 @@ function formatDate(value: string | null): string {
 }
 
 /** The queue table, or its empty state. */
-export function ReviewQueueView({ rows, zones }: Readonly<{ rows: readonly ReviewQueueItem[]; zones: readonly Zone[] }>) {
+export function ReviewQueueView({ rows, catalog }: Readonly<{ rows: readonly ReviewQueueItem[]; catalog: Parameters<typeof parentLabel>[1] }>) {
   if (rows.length === 0) return <EmptyState title="No revisions waiting for review." />;
-  const zoneName = (id: number) => zones.find((zone) => zone.id === id)?.name ?? `Zone ${id}`;
   return (
     <Table>
       <thead>
         <tr>
           <Th>Draft</Th>
-          <Th>Zone</Th>
+          <Th>Kind</Th>
+          <Th>On the map</Th>
           <Th>Contributor</Th>
           <Th>Revision</Th>
           <Th>Submitted</Th>
@@ -34,7 +35,8 @@ export function ReviewQueueView({ rows, zones }: Readonly<{ rows: readonly Revie
         {rows.map((row) => (
           <tr key={row.id}>
             <Td>{row.title}</Td>
-            <Td>{zoneName(row.zoneId)}</Td>
+            <Td>{kindInfo(row.kind).label}</Td>
+            <Td>{parentLabel(row, catalog)}</Td>
             <Td>{row.ownerId}</Td>
             <Td>{row.submittedRevision ?? row.revision}</Td>
             <Td>{formatDate(row.submittedAt)}</Td>
@@ -54,7 +56,7 @@ export function ReviewQueueView({ rows, zones }: Readonly<{ rows: readonly Revie
 export function ReviewQueueList() {
   const auth = useToken();
   const { token } = auth;
-  const { zones } = useCatalog(auth);
+  const catalog = useCatalog(auth, { stages: true });
   const { report } = useAdminAccess();
   const [rows, setRows] = useState<ReviewQueueItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -102,7 +104,7 @@ export function ReviewQueueList() {
       </p>
     );
   } else {
-    body = <ReviewQueueView rows={rows} zones={zones} />;
+    body = <ReviewQueueView rows={rows} catalog={catalog} />;
   }
 
   return (

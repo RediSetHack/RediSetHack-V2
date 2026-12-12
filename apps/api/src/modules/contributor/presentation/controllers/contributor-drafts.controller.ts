@@ -20,7 +20,6 @@ import {
   CreateContributorDraftSchema,
   SubmitContributorDraftSchema,
   UpdateContributorDraftSchema,
-  type ContributorDraft,
 } from "@repo/contracts";
 import type { ZodType } from "zod";
 
@@ -35,24 +34,13 @@ import {
   DraftNotOwnedError,
   DraftRevisionConflictError,
   DraftSubmittedError,
-  ParentZoneNotFoundError,
+  DraftKindMismatchError,
+  ParentNotFoundError,
   DraftReviewConflictError,
 } from "../../domain/errors.js";
-import type { DraftRecord } from "../../domain/ports/draft.repository.js";
+import { presentDraft as present } from "../present-draft.js";
 import { ContributorGuard } from "../guards/contributor.guard.js";
 
-const present = (draft: DraftRecord): ContributorDraft => ({
-  id: draft.id,
-  zoneId: draft.zoneId,
-  title: draft.title,
-  lessonContent: draft.lessonContent,
-  status: draft.status,
-  revision: draft.revision,
-  submittedRevision: draft.submittedRevision,
-  createdAt: draft.createdAt.toISOString(),
-  updatedAt: draft.updatedAt.toISOString(),
-  submittedAt: draft.submittedAt?.toISOString() ?? null,
-});
 
 /** Validation feedback: every problem with its field path, so the editor can point at it. */
 function parse<T>(schema: ZodType<T>, body: unknown): T {
@@ -68,7 +56,8 @@ function translate(error: unknown): never {
   if (error instanceof DraftNotFoundError) throw new NotFoundException(error.message);
   if (error instanceof DraftNotOwnedError) throw new ForbiddenException(error.message);
   if (error instanceof DraftSubmittedError || error instanceof DraftRevisionConflictError || error instanceof DraftReviewConflictError) throw new ConflictException(error.message);
-  if (error instanceof ParentZoneNotFoundError) throw new NotFoundException(error.message);
+  if (error instanceof ParentNotFoundError) throw new NotFoundException(error.message);
+  if (error instanceof DraftKindMismatchError) throw new BadRequestException(error.message);
   if (error instanceof ActivityNotFoundError) {
     throw new BadRequestException({ message: error.message, issues: [{ path: "lessonContent", message: error.message }] });
   }
@@ -115,7 +104,7 @@ export class ContributorDraftsController {
   }
 
   @Post()
-  @ApiOperation({ summary: "Create a draft Lesson inside an existing Zone." })
+  @ApiOperation({ summary: "Propose a Stage lesson, Zone, Quest or CTF challenge under an existing parent." })
   @ApiZodResponse(ContributorDraftSchema, { status: 201 })
   async create(@Body() body: unknown, @CurrentUser() user: ClerkAuthenticatedUser) {
     const input = parse(CreateContributorDraftSchema, body);

@@ -1,6 +1,6 @@
 import { BadRequestException, Body, ConflictException, Controller, Get, NotFoundException, Param, ParseIntPipe, Post, UseGuards } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiBearerAuth, ApiConflictResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { ContributorDraftReviewListSchema, ContributorDraftReviewSchema, ContributorReviewQueueSchema, ReviewDecisionInputSchema, UnpublishInputSchema } from "@repo/contracts";
+import { ContributorDraftReviewListSchema, ContributorDraftReviewSchema, ContributorReviewQueueSchema, ContributorReviewSchema, ReviewDecisionInputSchema, UnpublishInputSchema } from "@repo/contracts";
 
 import { ApiZodResponse } from "../../../../swagger/api-zod-response.decorator.js";
 import type { ClerkAuthenticatedUser } from "../../../auth/domain/ports/clerk-auth.port.js";
@@ -9,13 +9,8 @@ import { AdminGuard } from "../../../auth/presentation/guards/admin.guard.js";
 import { ClerkAuthGuard } from "../../../auth/presentation/guards/clerk-auth.guard.js";
 import { ContributorDraftsUseCase } from "../../application/contributor-drafts.use-case.js";
 import { DraftNotFoundError, DraftReviewConflictError } from "../../domain/errors.js";
-import type { DraftRecord } from "../../domain/ports/draft.repository.js";
+import { presentReviewDraft as presentDraft } from "../present-draft.js";
 
-const presentDraft = (draft: DraftRecord) => ({
-  id: draft.id, ownerId: draft.ownerId, zoneId: draft.zoneId, title: draft.title, lessonContent: draft.lessonContent,
-  status: draft.status, revision: draft.revision, submittedRevision: draft.submittedRevision,
-  createdAt: draft.createdAt.toISOString(), updatedAt: draft.updatedAt.toISOString(), submittedAt: draft.submittedAt?.toISOString() ?? null,
-});
 
 function translate(error: unknown): never {
   if (error instanceof DraftNotFoundError) throw new NotFoundException(error.message);
@@ -36,6 +31,15 @@ export class ContributorReviewController {
   @ApiZodResponse(ContributorReviewQueueSchema)
   async queue() {
     return (await this.drafts.reviewQueue()).map(presentDraft);
+  }
+  @Get(":draftId")
+  @ApiOperation({ summary: "Open one contributor draft for moderation." })
+  @ApiZodResponse(ContributorReviewSchema)
+  @ApiNotFoundResponse({ description: "Draft not found." })
+  async get(@Param("draftId", ParseIntPipe) id: number) {
+    try {
+      return presentDraft(await this.drafts.forReview(id));
+    } catch (error) { return translate(error); }
   }
 
   @Get(":draftId/reviews")
@@ -63,7 +67,7 @@ export class ContributorReviewController {
   }
 
   @Post(":draftId/unpublish")
-  @ApiOperation({ summary: "Unpublish a Lesson while preserving its historical learner records." })
+  @ApiOperation({ summary: "Unpublish what an approved draft published while preserving its historical learner records." })
   @ApiZodResponse(ContributorDraftReviewSchema, { status: 201 })
   @ApiBadRequestResponse({ description: "A reason is required." })
   @ApiNotFoundResponse({ description: "Draft not found." })

@@ -1,16 +1,126 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, desc, eq, inArray, isNull, isNotNull, sql } from "drizzle-orm";
-import { type Database, codingActivities, contributorDraftReviews, contributorDrafts, regions, stages, zones } from "@repo/db";
+import { type Database, codingActivities, contributorDraftReviews, contributorDrafts, ctfChallenges, questOptions, questQuestions, quests, regions, stages, zones } from "@repo/db";
 
 import { DB } from "../../../database/database.module.js";
+import { publicContent, type DraftContent, type DraftParent } from "../domain/draft.js";
 import { DraftRepository, type DraftRecord, type DraftReviewRecord } from "../domain/ports/draft.repository.js";
 import type { ReviewDecisionInput } from "@repo/contracts";
 
-const toRecord = (row: typeof contributorDrafts.$inferSelect): DraftRecord => ({
-  ...row,
-  lessonContent: row.lessonContent as DraftRecord["lessonContent"],
+type DraftRow = typeof contributorDrafts.$inferSelect;
+type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+/** Kind-specific fields that are not columns go to `details`. */
+function toColumns(content: DraftContent) {
+  const { kind, title } = content;
+  const base = { kind, title, regionId: null as number | null, zoneId: null as number | null, stageId: null as number | null, lessonContent: [] as unknown, details: {} as Record<string, unknown> };
+  switch (content.kind) {
+    case "stage":
+      return { ...base, zoneId: content.zoneId, lessonContent: content.lessonContent };
+    case "zone":
+      return { ...base, regionId: content.regionId, details: { description: content.description } };
+    case "quest": {
+      const { kind: _k, title: _t, stageId, ...details } = content;
+      return { ...base, stageId, details };
+    }
+    case "ctf": {
+      const { kind: _k, title: _t, stageId, ...details } = content;
+      return { ...base, stageId, details };
+    }
+  }
+}
+
+function toContent(row: DraftRow): DraftContent {
+  const d = row.details;
+  switch (row.kind) {
+    case "zone":
+      return { kind: "zone", regionId: row.regionId!, title: row.title, description: String(d.description ?? "") };
+    case "quest":
+      return { kind: "quest", stageId: row.stageId!, title: row.title, ...(d as Omit<Extract<DraftContent, { kind: "quest" }>, "kind" | "stageId" | "title">) };
+    case "ctf":
+      return { kind: "ctf", stageId: row.stageId!, title: row.title, ...(d as Omit<Extract<DraftContent, { kind: "ctf" }>, "kind" | "stageId" | "title">) };
+    default:
+      return { kind: "stage", zoneId: row.zoneId!, title: row.title, lessonContent: row.lessonContent as Extract<DraftContent, { kind: "stage" }>["lessonContent"] };
+  }
+}
+
+const toRecord = (row: DraftRow): DraftRecord => ({
+  id: row.id,
+  ownerId: row.ownerId,
   status: row.status as DraftRecord["status"],
+  revision: row.revision,
+  submittedRevision: row.submittedRevision,
+  createdAt: row.createdAt,
+  updatedAt: row.updatedAt,
+  submittedAt: row.submittedAt,
+  ...toContent(row),
 });
+
+const slug = (title: string, draftId: number, fallback: string) =>
+  `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || fallback}-${draftId}`;
+
+const nextSortOrder = (rows: { sortOrder: number }[]) => Math.max(-1, ...rows.map((row) => row.sortOrder)) + 1;
+
+/** Creates the catalog row an approved draft proposes; returns its id. Contributed content starts at 0 XP. */
+async function publish(tx: Tx, draftId: number, content: DraftContent): Promise<number> {
+  switch (content.kind) {
+    case "stage": {
+      const existing = await tx.select({ sortOrder: stages.sortOrder }).from(stages).where(eq(stages.zoneId, content.zoneId));
+      const [stage] = await tx.insert(stages).values({
+        zoneId: content.zoneId, title: content.title, slug: slug(content.title, draftId, "lesson"),
+        lessonContent: content.lessonContent, xpReward: 0, sortOrder: nextSortOrder(existing),
+      }).returning({ id: stages.id });
+      return stage!.id;
+    }
+    case "zone": {
+      const existing = await tx.select({ sortOrder: zones.sortOrder }).from(zones).where(eq(zones.regionId, content.regionId));
+      const [zone] = await tx.insert(zones).values({
+        regionId: content.regionId, name: content.title, slug: slug(content.title, draftId, "zone"),
+        description: content.description || null, sortOrder: nextSortOrder(existing),
+      }).returning({ id: zones.id });
+      return zone!.id;
+    }
+    case "quest": {
+      const [quest] = await tx.insert(quests).values({
+        stageId: content.stageId, title: content.title, description: content.description || null,
+        timeLimitSeconds: content.timeLimitSeconds, passingScore: content.passingScore, xpReward: 0,
+      }).returning({ id: quests.id });
+      for (const [index, question] of content.questions.entries()) {
+        const [row] = await tx.insert(questQuestions).values({
+          questId: quest!.id, prompt: question.prompt, sortOrder: index, authoringId: question.id,
+          competencyIds: question.competencyIds ?? [], difficulty: question.difficulty ?? null,
+        }).returning({ id: questQuestions.id });
+        await tx.insert(questOptions).values(question.options.map((option, optionIndex) => ({
+          questionId: row!.id, text: option.text, isCorrect: option.id === question.correctOptionId, sortOrder: optionIndex, authoringId: option.id,
+        })));
+      }
+      return quest!.id;
+    }
+    case "ctf": {
+      const [challenge] = await tx.insert(ctfChallenges).values({
+        stageId: content.stageId, authoringId: `contributor-draft-${draftId}`, title: content.title, category: content.category,
+        difficulty: content.difficulty, brief: content.brief, artifactName: content.artifactName, artifact: content.artifact,
+        flagHash: content.flagHash, xpReward: 0,
+      }).returning({ id: ctfChallenges.id });
+      return challenge!.id;
+    }
+  }
+}
+
+/** Hides what an approved draft published, keeping learner history intact. */
+async function archive(tx: Tx, kind: string, id: number): Promise<boolean> {
+  const at = new Date();
+  const table = kind === "zone" ? zones : kind === "quest" ? quests : kind === "ctf" ? ctfChallenges : stages;
+  const rows = await tx.update(table).set({ archivedAt: at }).where(and(eq(table.id, id), isNull(table.archivedAt))).returning({ id: table.id });
+  return rows.length > 0;
+}
+
+/** The snapshot of a revision kept in review history: everything but the lesson (stage) and the flag hash (ctf). */
+function snapshotDetails(content: DraftContent): Record<string, unknown> {
+  const { kind: _k, title: _t, ...rest } = publicContent(content) as Record<string, unknown>;
+  delete rest.lessonContent;
+  return rest;
+}
 
 const toReview = (row: typeof contributorDraftReviews.$inferSelect): DraftReviewRecord => ({
   ...row,
@@ -32,12 +142,25 @@ export class DrizzleDraftRepository implements DraftRepository {
     return row ? toRecord(row) : null;
   }
 
-  async zoneIsOpen(zoneId: number): Promise<boolean> {
+  async parentIsOpen(parent: DraftParent): Promise<boolean> {
+    if (parent.kind === "zone") {
+      const [row] = await this.database.select({ id: regions.id }).from(regions).where(and(eq(regions.id, parent.id), isNull(regions.archivedAt)));
+      return row !== undefined;
+    }
+    if (parent.kind === "stage") {
+      const [row] = await this.database
+        .select({ id: zones.id })
+        .from(zones)
+        .innerJoin(regions, eq(regions.id, zones.regionId))
+        .where(and(eq(zones.id, parent.id), isNull(zones.archivedAt), isNull(regions.archivedAt)));
+      return row !== undefined;
+    }
     const [row] = await this.database
-      .select({ id: zones.id })
-      .from(zones)
+      .select({ id: stages.id })
+      .from(stages)
+      .innerJoin(zones, eq(zones.id, stages.zoneId))
       .innerJoin(regions, eq(regions.id, zones.regionId))
-      .where(and(eq(zones.id, zoneId), isNull(zones.archivedAt), isNull(regions.archivedAt)));
+      .where(and(eq(stages.id, parent.id), isNull(stages.archivedAt), isNull(zones.archivedAt), isNull(regions.archivedAt)));
     return row !== undefined;
   }
 
@@ -47,12 +170,13 @@ export class DrizzleDraftRepository implements DraftRepository {
     return ids.filter((id) => !found.has(id));
   }
 
-  async create(input: Parameters<DraftRepository["create"]>[0]): Promise<DraftRecord> {
-    const [row] = await this.database.insert(contributorDrafts).values(input).returning();
+  async create(ownerId: string, content: DraftContent): Promise<DraftRecord> {
+    const [row] = await this.database.insert(contributorDrafts).values({ ownerId, ...toColumns(content) }).returning();
     return toRecord(row!);
   }
 
-  async update(id: number, expectedRevision: number, data: { title: string; lessonContent: DraftRecord["lessonContent"] }): Promise<DraftRecord | null> {
+  async update(id: number, expectedRevision: number, content: DraftContent): Promise<DraftRecord | null> {
+    const { kind: _kind, regionId: _r, zoneId: _z, stageId: _s, ...data } = toColumns(content);
     const [row] = await this.database
       .update(contributorDrafts)
       .set({ ...data, status: "draft", submittedRevision: null, submittedAt: null, revision: sql`${contributorDrafts.revision} + 1`, updatedAt: new Date() })
@@ -80,19 +204,8 @@ export class DrizzleDraftRepository implements DraftRepository {
     return this.database.transaction(async (tx) => {
       const [draft] = await tx.select().from(contributorDrafts).where(and(eq(contributorDrafts.id, id), eq(contributorDrafts.status, "submitted")));
       if (!draft) return null;
-      let publishedStageId: number | null = null;
-      if (input.decision === "approved") {
-        const existing = await tx.select({ sortOrder: stages.sortOrder }).from(stages).where(eq(stages.zoneId, draft.zoneId));
-        const [stage] = await tx.insert(stages).values({
-          zoneId: draft.zoneId,
-          title: draft.title,
-          slug: `${draft.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "lesson"}-${draft.id}`,
-          lessonContent: draft.lessonContent,
-          xpReward: 0,
-          sortOrder: Math.max(-1, ...existing.map((row) => row.sortOrder)) + 1,
-        }).returning({ id: stages.id });
-        publishedStageId = stage!.id;
-      }
+      const content = toContent(draft);
+      const publishedId = input.decision === "approved" ? await publish(tx, draft.id, content) : null;
       const [changed] = await tx.update(contributorDrafts).set({
         status: input.decision,
         ...(input.decision === "revision-needed" ? { submittedRevision: null, submittedAt: null } : {}),
@@ -104,10 +217,12 @@ export class DrizzleDraftRepository implements DraftRepository {
         revision: draft.submittedRevision!,
         title: draft.title,
         lessonContent: draft.lessonContent,
+        details: snapshotDetails(content),
         decision: input.decision,
         reviewerId,
         reason: input.reason,
-        publishedStageId,
+        publishedId,
+        publishedStageId: content.kind === "stage" ? publishedId : null,
       }).returning();
       return toReview(review!);
     });
@@ -115,16 +230,15 @@ export class DrizzleDraftRepository implements DraftRepository {
 
   async unpublish(id: number, reviewerId: string, reason: string): Promise<DraftReviewRecord | null> {
     return this.database.transaction(async (tx) => {
+      const [draft] = await tx.select({ kind: contributorDrafts.kind }).from(contributorDrafts).where(eq(contributorDrafts.id, id));
       const [approved] = await tx.select().from(contributorDraftReviews)
-        .where(and(eq(contributorDraftReviews.draftId, id), eq(contributorDraftReviews.decision, "approved"), isNotNull(contributorDraftReviews.publishedStageId)))
+        .where(and(eq(contributorDraftReviews.draftId, id), eq(contributorDraftReviews.decision, "approved"), isNotNull(contributorDraftReviews.publishedId)))
         .orderBy(desc(contributorDraftReviews.reviewedAt), desc(contributorDraftReviews.id)).limit(1);
-      if (!approved?.publishedStageId) return null;
-      const [stage] = await tx.update(stages).set({ archivedAt: new Date() })
-        .where(and(eq(stages.id, approved.publishedStageId), isNull(stages.archivedAt))).returning({ id: stages.id });
-      if (!stage) return null;
+      if (!draft || !approved?.publishedId) return null;
+      if (!(await archive(tx, draft.kind, approved.publishedId))) return null;
       const [review] = await tx.insert(contributorDraftReviews).values({
-        draftId: id, revision: approved.revision, title: approved.title, lessonContent: approved.lessonContent,
-        decision: "unpublished", reviewerId, reason, publishedStageId: approved.publishedStageId,
+        draftId: id, revision: approved.revision, title: approved.title, lessonContent: approved.lessonContent, details: approved.details,
+        decision: "unpublished", reviewerId, reason, publishedId: approved.publishedId, publishedStageId: approved.publishedStageId,
       }).returning();
       return toReview(review!);
     });

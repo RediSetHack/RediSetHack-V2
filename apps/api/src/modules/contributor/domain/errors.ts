@@ -26,10 +26,20 @@ export class DraftRevisionConflictError extends Error {
   }
 }
 
-export class ParentZoneNotFoundError extends Error {
-  constructor(zoneId: number) {
-    super(`Zone ${zoneId} does not exist or is archived`);
-    this.name = "ParentZoneNotFoundError";
+const PARENT_LABEL = { stage: "Zone", zone: "Region", quest: "Stage", ctf: "Stage" } as const;
+
+export class ParentNotFoundError extends Error {
+  constructor(kind: keyof typeof PARENT_LABEL, id: number) {
+    super(`${PARENT_LABEL[kind]} ${id} does not exist or is archived`);
+    this.name = "ParentNotFoundError";
+  }
+}
+
+/** An edit must keep the draft's kind; switching kinds means starting a new draft. */
+export class DraftKindMismatchError extends Error {
+  constructor() {
+    super("A draft's kind cannot change; start a new draft instead");
+    this.name = "DraftKindMismatchError";
   }
 }
 
