@@ -1,7 +1,7 @@
 // E2E check against a running Piston: every demo coding activity's reference solution must pass all checks
 // (graded like the API: trimmed stdout), and its untouched starter must not. Run: pnpm --filter @repo/db db:verify:demo
 import { fileURLToPath } from "node:url";
-import { DEMO_CODING } from "./demo-content.js";
+import { CAMPAIGNS } from "./seed-demo.js";
 
 for (const rel of ["../../.env", "../../../.env"]) {
   try {
@@ -26,7 +26,7 @@ async function run(language: string, code: string, stdin: string) {
 }
 
 let failed = 0;
-for (const a of DEMO_CODING) {
+for (const a of CAMPAIGNS.flatMap((c) => c.coding)) {
   const checks = [...a.examples, ...a.hidden];
   const grade = async (code: string) => {
     let ok = 0;
