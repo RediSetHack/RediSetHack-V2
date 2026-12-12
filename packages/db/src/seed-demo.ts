@@ -2,7 +2,10 @@ import { fileURLToPath } from "node:url";
 import { and, eq } from "drizzle-orm";
 import { codingActivities, ctfChallenges, questOptions, questQuestions, quests, regions, sideQuests, stages, zones } from "./schema/index.js";
 import { createDb } from "./index.js";
-import { DEMO_CODING, DEMO_CTFS, DEMO_REGION, DEMO_SIDE_QUEST_BRIEF, DEMO_SIDE_QUESTS, DEMO_STAGES, DEMO_ZONES } from "./demo-content.js";
+import { DEMO_CAMPAIGN, type Campaign } from "./demo-content.js";
+import { GATE_HUNTER } from "./gate-hunter-content.js";
+
+export const CAMPAIGNS = [DEMO_CAMPAIGN, GATE_HUNTER];
 
 for (const rel of ["../../.env", "../../../.env", "./.env"]) {
   try {
@@ -17,19 +20,23 @@ for (const rel of ["../../.env", "../../../.env", "./.env"]) {
 export async function seedDemo(databaseUrl = process.env.DATABASE_URL) {
   if (!databaseUrl) throw new Error("DATABASE_URL is not set");
   const db = createDb(databaseUrl);
+  for (const [i, campaign] of CAMPAIGNS.entries()) await seedCampaign(db, campaign, i + 2);
+}
 
-  const [region] = await db.insert(regions).values({ ...DEMO_REGION, sortOrder: 2 })
-    .onConflictDoUpdate({ target: regions.slug, set: { ...DEMO_REGION, archivedAt: null } }).returning();
+async function seedCampaign(db: ReturnType<typeof createDb>, campaign: Campaign, sortOrder: number) {
+  const { region: regionValues, sideQuestBrief } = campaign;
+  const [region] = await db.insert(regions).values({ ...regionValues, sortOrder })
+    .onConflictDoUpdate({ target: regions.slug, set: { ...regionValues, sortOrder, archivedAt: null } }).returning();
 
   const zoneIds: number[] = [];
-  for (const [i, z] of DEMO_ZONES.entries()) {
+  for (const [i, z] of campaign.zones.entries()) {
     const [row] = await db.insert(zones).values({ ...z, regionId: region!.id, sortOrder: i + 1 })
-      .onConflictDoUpdate({ target: [zones.regionId, zones.slug], set: { name: z.name, archivedAt: null } }).returning();
+      .onConflictDoUpdate({ target: [zones.regionId, zones.slug], set: { name: z.name, description: z.description ?? null, sortOrder: i + 1, archivedAt: null } }).returning();
     zoneIds.push(row!.id);
   }
 
   const stageIds = new Map<string, number>();
-  for (const [i, s] of DEMO_STAGES.entries()) {
+  for (const [i, s] of campaign.stages.entries()) {
     const values = { zoneId: zoneIds[s.zone]!, title: s.title, slug: s.slug, lessonContent: s.lesson, competencyIds: s.competencies, difficulty: s.difficulty, xpReward: s.xp, sortOrder: i + 1 };
     const [row] = await db.insert(stages).values(values)
       .onConflictDoUpdate({ target: [stages.zoneId, stages.slug], set: { ...values, archivedAt: null } }).returning();
@@ -51,7 +58,7 @@ export async function seedDemo(databaseUrl = process.env.DATABASE_URL) {
   }
 
   const codingIds = new Map<string, number>();
-  for (const c of DEMO_CODING) {
+  for (const c of campaign.coding) {
     const values = {
       stageId: stageIds.get(c.stage)!, authoringId: c.id, title: c.title, prompt: c.prompt, language: c.language, starterCode: c.starter,
       competencyIds: c.competencies, difficulty: c.difficulty, visibleExamples: c.examples, hiddenChecks: c.hidden, passingScore: 100, xpReward: c.xp,
@@ -62,7 +69,7 @@ export async function seedDemo(databaseUrl = process.env.DATABASE_URL) {
   }
 
   const ctfIds = new Map<string, number>();
-  for (const c of DEMO_CTFS) {
+  for (const c of campaign.ctfs) {
     const values = {
       stageId: stageIds.get(c.stage)!, authoringId: c.id, title: c.title, category: c.category, difficulty: c.difficulty,
       competencyIds: ["security.secure-coding"], brief: c.brief, artifactName: c.artifactName, artifact: c.artifact, flagHash: c.flagHash, xpReward: c.xp,
@@ -72,17 +79,17 @@ export async function seedDemo(databaseUrl = process.env.DATABASE_URL) {
     ctfIds.set(c.id, row!.id);
   }
 
-  for (const sq of DEMO_SIDE_QUESTS) {
+  for (const sq of campaign.sideQuests) {
     const ids = sq.type === "ctf" ? ctfIds : codingIds;
     const p = sq.prereq;
     const prerequisites = p === null ? [] : p.kind === "level" ? [{ type: "level", minLevel: p.level }]
       : [{ type: "activity", activityType: p.type, activityId: (p.type === "ctf" ? ctfIds : codingIds).get(p.target)! }];
-    const values = { authoringId: sq.id, title: sq.title, summary: sq.summary, brief: DEMO_SIDE_QUEST_BRIEF, activityType: sq.type, activityId: ids.get(sq.target)!, prerequisites, xpReward: sq.xp };
+    const values = { authoringId: sq.id, title: sq.title, summary: sq.summary, brief: sideQuestBrief, activityType: sq.type, activityId: ids.get(sq.target)!, prerequisites, xpReward: sq.xp };
     await db.insert(sideQuests).values(values)
       .onConflictDoUpdate({ target: sideQuests.authoringId, set: { ...values, archivedAt: null } });
   }
 
-  console.log(`Demo seed: ${DEMO_STAGES.length} modules, ${DEMO_STAGES.length} quizzes, ${DEMO_CODING.length} coding activities, ${DEMO_CTFS.length} CTFs, ${DEMO_SIDE_QUESTS.length} side quests.`);
+  console.log(`${regionValues.name}: ${campaign.stages.length} modules, ${campaign.stages.length} quizzes, ${campaign.coding.length} coding activities, ${campaign.ctfs.length} CTFs, ${campaign.sideQuests.length} side quests.`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

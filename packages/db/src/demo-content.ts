@@ -3,19 +3,21 @@
 // `solution` fields are never stored; they let verify-demo.ts prove every activity is passable via Piston.
 import { createHash } from "node:crypto";
 
-type Lang = "python" | "javascript" | "c" | "cpp" | "java";
-type Check = { input: string; expected: string };
+export type Lang = "python" | "javascript" | "c" | "cpp" | "java";
+export type Check = { input: string; expected: string };
+
+export type Difficulty = "beginner" | "intermediate" | "advanced";
 
 export const DEMO_REGION = { name: "Operation Firewall", slug: "operation-firewall", description: "Demo campaign for local testing.", storyIntro: "The relay is under siege. Learn the craft, then hunt the intruder." };
-export const DEMO_ZONES = [
+export const DEMO_ZONES: { name: string; slug: string; description?: string }[] = [
   { name: "Foundations", slug: "foundations" },
   { name: "Low-Level Craft", slug: "low-level-craft" },
   { name: "Defender's Handbook", slug: "defenders-handbook" },
 ];
 
-type Q = [prompt: string, correct: string, ...wrong: string[]];
+export type Q = [prompt: string, correct: string, ...wrong: string[]];
 export const DEMO_STAGES: {
-  slug: string; title: string; zone: number; difficulty: "beginner" | "intermediate" | "advanced"; xp: number;
+  slug: string; title: string; zone: number; difficulty: Difficulty; xp: number;
   competencies: string[]; lesson: { type: string; [k: string]: unknown }[]; quiz: Q[];
 }[] = [
   {
@@ -123,7 +125,7 @@ export const DEMO_STAGES: {
 ];
 
 export const DEMO_CODING: {
-  id: string; stage: string; title: string; language: Lang; prompt: string; starter: string; difficulty: "beginner" | "intermediate";
+  id: string; stage: string; title: string; language: Lang; prompt: string; starter: string; difficulty: Difficulty;
   competencies: string[]; examples: Check[]; hidden: Check[]; xp: number; solution: string;
 }[] = [
   {
@@ -188,13 +190,13 @@ export const DEMO_CODING: {
   },
 ];
 
-const b64 = (s: string) => Buffer.from(s).toString("base64");
-const hex = (s: string) => Buffer.from(s).toString("hex");
-const shift = (s: string, k: number) => s.replace(/[a-z]/gi, (c) => { const base = c <= "Z" ? 65 : 97; return String.fromCharCode(((c.charCodeAt(0) - base + k) % 26) + base); });
-const log = (...lines: string[]) => lines.join("\n") + "\n";
+export const b64 = (s: string) => Buffer.from(s).toString("base64");
+export const hex = (s: string) => Buffer.from(s).toString("hex");
+export const shift = (s: string, k: number) => s.replace(/[a-z]/gi, (c) => { const base = c <= "Z" ? 65 : 97; return String.fromCharCode(((c.charCodeAt(0) - base + k) % 26) + base); });
+export const log = (...lines: string[]) => lines.join("\n") + "\n";
 const sha = (flag: string) => createHash("sha256").update(flag).digest("hex");
 
-const ctf = (id: string, stage: string, title: string, category: string, difficulty: "beginner" | "intermediate", brief: string, artifactName: string, artifact: string, flag: string, xp: number) =>
+export const ctf = (id: string, stage: string, title: string, category: string, difficulty: Difficulty, brief: string, artifactName: string, artifact: string, flag: string, xp: number) =>
   ({ id, stage, title, category, difficulty, brief: `${brief} Offline artifact only; the flag looks like RSH{...}.`, artifactName, artifact, flag, flagHash: sha(flag), xp });
 
 export const DEMO_CTFS = [
@@ -211,10 +213,11 @@ export const DEMO_CTFS = [
 ];
 
 // 10 Side Quests: 5 point at CTFs, 5 at coding activities, with a mix of prerequisites.
-export const DEMO_SIDE_QUESTS: {
+export type DemoSideQuest = {
   id: string; title: string; summary: string; type: "ctf" | "coding"; target: string; xp: number;
   prereq: { kind: "level"; level: number } | { kind: "after"; target: string; type: "ctf" | "coding" } | null;
-}[] = [
+};
+export const DEMO_SIDE_QUESTS: DemoSideQuest[] = [
   { id: "demo-sq-base64", title: "Decode the beacon", summary: "Recover a base64-hidden flag.", type: "ctf", target: "demo-ctf-base64", xp: 10, prereq: null },
   { id: "demo-sq-hex", title: "Read the hex memo", summary: "Turn hex back into text.", type: "ctf", target: "demo-ctf-hex", xp: 10, prereq: null },
   { id: "demo-sq-caesar", title: "Unshift the courier", summary: "Crack a Caesar shift.", type: "ctf", target: "demo-ctf-caesar", xp: 12, prereq: { kind: "after", target: "demo-ctf-base64", type: "ctf" } },
@@ -228,3 +231,18 @@ export const DEMO_SIDE_QUESTS: {
 ];
 
 export const DEMO_SIDE_QUEST_BRIEF = "Optional detour. Open the linked activity, solve it, and submit. The main story never waits on this.";
+
+// A seedable campaign: one Region (map/story) whose Zones are its chapters.
+export type Campaign = {
+  region: { name: string; slug: string; description: string; storyIntro: string };
+  zones: typeof DEMO_ZONES;
+  stages: typeof DEMO_STAGES;
+  coding: typeof DEMO_CODING;
+  ctfs: ReturnType<typeof ctf>[];
+  sideQuests: DemoSideQuest[];
+  sideQuestBrief: string;
+};
+
+export const DEMO_CAMPAIGN: Campaign = {
+  region: DEMO_REGION, zones: DEMO_ZONES, stages: DEMO_STAGES, coding: DEMO_CODING, ctfs: DEMO_CTFS, sideQuests: DEMO_SIDE_QUESTS, sideQuestBrief: DEMO_SIDE_QUEST_BRIEF,
+};
