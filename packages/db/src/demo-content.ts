@@ -159,6 +159,19 @@ export const DEMO_CODING: {
     solution: "import re\nname = input()\nprint('valid' if re.fullmatch(r'[a-z0-9_]{3,16}', name) else 'invalid')\n",
   },
   {
+    id: "demo-py-hex-decode", stage: "encoding-is-not-encryption", title: "Decode the hex", language: "python", difficulty: "beginner", competencies: ["security.secure-coding"], xp: 15,
+    prompt: "Read a hex string and print the text it encodes. Encoding hides nothing: anyone can reverse it.", starter: "data = input()\n",
+    examples: [{ input: "6869", expected: "hi" }], hidden: [{ input: "52534821", expected: "RSH!" }, { input: "73656372657420", expected: "secret" }],
+    solution: "data = input()\nprint(bytes.fromhex(data).decode())\n",
+  },
+  {
+    id: "demo-py-log-errors", stage: "reading-logs", title: "Count the errors", language: "python", difficulty: "beginner", competencies: ["programming.debugging"], xp: 15,
+    prompt: "The first line is n, then n log lines follow. Print how many lines have the level ERROR (the first word of the line).", starter: "n = int(input())\nlines = [input() for _ in range(n)]\n",
+    examples: [{ input: "3\nINFO start\nERROR disk full\nINFO retry", expected: "1" }],
+    hidden: [{ input: "2\nINFO ok\nWARN slow", expected: "0" }, { input: "4\nERROR a\nERROR b\nINFO ERROR in text\nERROR c", expected: "3" }],
+    solution: "n = int(input())\nlines = [input() for _ in range(n)]\nprint(sum(1 for l in lines if l.split()[0] == 'ERROR'))\n",
+  },
+  {
     id: "demo-js-wordcount", stage: "javascript-essentials", title: "Count the words", language: "javascript", difficulty: "beginner", competencies: ["programming.data-structures"], xp: 10,
     prompt: "Read a line and print how many whitespace-separated words it has.", starter: "const input = require('fs').readFileSync(0, 'utf8').trim();\n",
     examples: [{ input: "hello brave world", expected: "3" }], hidden: [{ input: "one", expected: "1" }, { input: "a  b   c d", expected: "4" }],

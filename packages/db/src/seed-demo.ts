@@ -68,6 +68,14 @@ async function seedCampaign(db: ReturnType<typeof createDb>, campaign: Campaign,
     codingIds.set(c.id, row!.id);
   }
 
+  // Main-story programming challenges: append each stage's coding activities to its lesson as graded exercise blocks
+  // (rebuilt from the authored lesson every run, so re-seeding never duplicates them).
+  for (const s of campaign.stages) {
+    const exercises = campaign.coding.filter((c) => c.stage === s.slug)
+      .map((c) => ({ type: "exercise", prompt: `${c.title}: ${c.prompt}`, language: c.language, starterCode: c.starter, activityId: codingIds.get(c.id)! }));
+    if (exercises.length) await db.update(stages).set({ lessonContent: [...s.lesson, ...exercises] }).where(eq(stages.id, stageIds.get(s.slug)!));
+  }
+
   const ctfIds = new Map<string, number>();
   for (const c of campaign.ctfs) {
     const values = {
