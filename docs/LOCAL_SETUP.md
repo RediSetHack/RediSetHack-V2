@@ -26,7 +26,8 @@ How to run RediSetHack V2 on your machine, which environment variables you need,
    ```json
    {
      "email": "{{user.primary_email_address}}",
-     "name": "{{user.full_name}}"
+     "name": "{{user.full_name}}",
+     "publicMetadata": "{{user.public_metadata}}"
    }
    ```
 4. Optional, only if you want webhooks locally: add an endpoint to `POST <public-url>/v1/api/clerk/webhook` for `user.created` and `user.updated`, and copy its signing secret (`whsec_...`). Locally this is not needed, because the web app calls `POST /v1/api/user/sync` after sign-up.
