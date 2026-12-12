@@ -35,13 +35,14 @@ export function PlayerChip({
   return (
     <div className="flex items-center gap-2">
       {isAdmin && (
-        <span
+        <Link
+          href="/admin"
           data-testid="admin-chip"
-          className="inline-flex items-center gap-1 border-2 border-border bg-sparkle px-2 py-0.5 font-pixel text-[8px] leading-relaxed text-white"
+          className="inline-flex items-center gap-1 border-2 border-border bg-sparkle px-2 py-0.5 font-pixel text-[8px] leading-relaxed text-white shadow-[2px_2px_0_var(--border)] hover:brightness-110 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
         >
           <Shield aria-hidden="true" className="size-3" />
           ADMIN
-        </span>
+        </Link>
       )}
       <details className="relative">
         <summary className="flex list-none items-center gap-2 border-2 border-border bg-window-body px-2 py-1 shadow-[2px_2px_0_var(--border)]">
