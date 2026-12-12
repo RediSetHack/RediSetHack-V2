@@ -81,25 +81,34 @@ export class ClerkAuthService implements ClerkAuthPort {
     }
     let authenticatedUser = toClerkAuthenticatedUser(auth.userId, auth.sessionClaims);
 
-    if (!authenticatedUser.email && this.clerk.users?.getUser) {
+    // Clerk only puts `publicMetadata` in the session token when the token is
+    // customized to include it; without the claim the role must come from Clerk.
+    const missingEmail = !authenticatedUser.email;
+    const missingRole = !auth.sessionClaims || !("publicMetadata" in auth.sessionClaims);
+    if ((missingEmail || missingRole) && this.clerk.users?.getUser) {
       try {
         const user = await this.clerk.users.getUser(auth.userId);
-        const addresses = (user.emailAddresses ?? []).filter(
-          (address) => address.verification?.status === "verified",
-        );
-        const primary =
-          addresses.find((e) => e.id === user.primaryEmailAddressId) ?? addresses[0];
-        const email = primary?.emailAddress ?? null;
-        const name =
-          authenticatedUser.name ??
-          (user.firstName
-            ? formatDisplayName(user.firstName, user.lastName ?? null)
-            : null);
-        authenticatedUser = {
-          ...authenticatedUser,
-          email,
-          name,
-        };
+        if (missingRole) {
+          authenticatedUser = { ...authenticatedUser, role: roleFromPublicMetadata(user.publicMetadata) };
+        }
+        if (missingEmail) {
+          const addresses = (user.emailAddresses ?? []).filter(
+            (address) => address.verification?.status === "verified",
+          );
+          const primary =
+            addresses.find((e) => e.id === user.primaryEmailAddressId) ?? addresses[0];
+          const email = primary?.emailAddress ?? null;
+          const name =
+            authenticatedUser.name ??
+            (user.firstName
+              ? formatDisplayName(user.firstName, user.lastName ?? null)
+              : null);
+          authenticatedUser = {
+            ...authenticatedUser,
+            email,
+            name,
+          };
+        }
       } catch (error) {
         this.logger.warn(`Could not fetch user details from Clerk for ${auth.userId}: ${error}`);
       }
