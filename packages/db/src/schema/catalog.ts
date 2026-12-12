@@ -333,3 +333,29 @@ export const contributorDraftReviews = pgTable(
     check("contributor_draft_reviews_decision_check", sql`${table.decision} in ('approved', 'rejected', 'revision-needed', 'unpublished')`),
   ],
 );
+
+// A learner's request to become a Contributor. Approval grants the Clerk `contributor` role;
+// at most one application per user can be pending at a time.
+export const contributorApplications = pgTable(
+  "contributor_applications",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    motivation: text("motivation").notNull(),
+    status: text("status").notNull().default("pending"),
+    reviewerId: text("reviewer_id").references(() => users.id, { onDelete: "set null" }),
+    reviewNote: text("review_note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("contributor_applications_user_id_index").on(table.userId),
+    uniqueIndex("contributor_applications_one_pending_per_user").on(table.userId).where(sql`${table.status} = 'pending'`),
+    check(
+      "contributor_applications_state_check",
+      sql`(${table.status} = 'pending' and ${table.reviewedAt} is null) or (${table.status} in ('approved', 'rejected') and ${table.reviewedAt} is not null)`,
+    ),
+  ],
+);

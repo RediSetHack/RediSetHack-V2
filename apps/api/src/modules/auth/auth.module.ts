@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import { ClerkAuthPort } from './domain/ports/clerk-auth.port.js';
+import { UserRolePort } from './domain/ports/user-role.port.js';
 import { UserRepository } from './domain/ports/user.repository.js';
 import { AccountDeletionRepository } from './domain/ports/account-deletion.repository.js';
 import { CharacterRepository } from './domain/ports/character.repository.js';
@@ -14,6 +15,7 @@ import {
   clerkClientFactory,
   ClerkAuthService,
 } from './infrastructure/clerk-auth.service.js';
+import { ClerkUserRoleService } from './infrastructure/clerk-user-role.service.js';
 import { DrizzleUserRepository } from './infrastructure/drizzle-user.repository.js';
 import { DrizzleCharacterRepository } from './infrastructure/drizzle-character.repository.js';
 import { ClerkAuthGuard } from './presentation/guards/clerk-auth.guard.js';
@@ -47,6 +49,7 @@ import {
       inject: [ConfigService],
     },
     { provide: ClerkAuthPort, useClass: ClerkAuthService },
+    { provide: UserRolePort, useClass: ClerkUserRoleService },
     { provide: DrizzleUserRepository, useClass: DrizzleUserRepository },
     { provide: UserRepository, useExisting: DrizzleUserRepository },
     { provide: AccountDeletionRepository, useExisting: DrizzleUserRepository },
@@ -60,6 +63,7 @@ import {
   ],
   exports: [
     ClerkAuthPort,
+    UserRolePort,
     ClerkAuthGuard,
     AdminGuard,
     UserRepository,

@@ -31,7 +31,6 @@ export default async function AppLayout({
   const userValue = user.status === "fulfilled" ? user.value : null;
   const role = (userValue?.publicMetadata?.role as string | undefined) ?? "user";
   const isAdmin = role === "admin";
-  const isContributor = isAdmin || role === "contributor";
 
   // Onboarding isn't finished until a Character is chosen — send the
   // learner back to the picker before they reach the platform.
@@ -46,7 +45,6 @@ export default async function AppLayout({
       event={event}
       eventError={eventError}
       isAdmin={isAdmin}
-      isContributor={isContributor}
     >
       {children}
     </AppShell>

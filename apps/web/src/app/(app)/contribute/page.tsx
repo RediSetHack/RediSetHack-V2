@@ -1,9 +1,13 @@
 import { auth } from "@clerk/nextjs/server";
+import { ContributorDrafts } from "@/components/contributor-drafts";
+import { ContributorApplicationPanel } from "@/components/contributor-application";
 import {
-  ContributorAccessDenied,
-  ContributorDrafts,
-} from "@/components/contributor-drafts";
-import { ApiError, getContributorDrafts, type ContributorDraftItem } from "@/lib/api-client";
+  ApiError,
+  getContributorDrafts,
+  getMyContributorApplication,
+  type ContributorApplication,
+  type ContributorDraftItem,
+} from "@/lib/api-client";
 import { Breadcrumb, Sparkle, Window } from "@/components/y2k";
 import { FeedbackState } from "@/components/y2k-dialog";
 
@@ -18,6 +22,12 @@ export default async function ContributePage() {
     drafts = await getContributorDrafts(apiUrl, token);
   } catch (error) {
     denied = error instanceof ApiError && error.status === 403;
+  }
+
+  // Not a contributor yet: show their application instead of the drafts.
+  let application: ContributorApplication | null | undefined;
+  if (denied) {
+    application = await getMyContributorApplication(apiUrl, token).catch(() => undefined);
   }
 
   return (
@@ -36,12 +46,16 @@ export default async function ContributePage() {
         </div>
       </Window>
 
-      {denied ? (
-        <ContributorAccessDenied />
+      {denied && application !== undefined ? (
+        <ContributorApplicationPanel apiUrl={apiUrl} initial={application} />
       ) : drafts === null ? (
         <FeedbackState
           error
-          errorMessage="Your drafts could not be loaded. Please try again later."
+          errorMessage={
+            denied
+              ? "Your contributor application could not be loaded. Please try again later."
+              : "Your drafts could not be loaded. Please try again later."
+          }
         >
           {null}
         </FeedbackState>

@@ -2,7 +2,6 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useState } from "react";
-import { Info } from "lucide-react";
 import {
   ApiError,
   createContributorDraft,
@@ -15,37 +14,6 @@ import { FieldLabel, StatusChip, Window, Y2kButton, Y2kInput, Y2kTextarea } from
 import { FeedbackState } from "@/components/y2k-dialog";
 
 const BLANK = JSON.stringify([{ type: "text", content: "" }], null, 2);
-
-/**
- * The denial shown to a learner who is not an approved contributor. It is an
- * info dialog: the shared window chrome with the Lucide info icon, and the
- * reason in text.
- */
-export function ContributorAccessDenied() {
-  return (
-    <dialog
-      open
-      aria-labelledby="contribute-denied-title"
-      className="static m-0 w-full max-w-md border-0 bg-transparent p-0 text-foreground"
-    >
-      <Window title="CONTRIBUTORS_ONLY.EXE">
-        <div className="flex flex-col items-center gap-4 py-2 text-center">
-          <Info aria-hidden="true" className="size-8 text-accent" />
-          <p
-            id="contribute-denied-title"
-            className="font-pixel-lg text-lg leading-snug text-foreground"
-          >
-            Only approved contributors can write drafts.
-          </p>
-          <p className="font-body text-sm font-bold text-muted-foreground">
-            Ask a maintainer to approve your contributor account, then come back
-            to draft a Stage.
-          </p>
-        </div>
-      </Window>
-    </dialog>
-  );
-}
 
 export function ContributorDrafts({ apiUrl, initial }: Readonly<{ apiUrl: string; initial: ContributorDraftItem[] }>) {
   const { getToken } = useAuth();

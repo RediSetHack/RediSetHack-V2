@@ -41,7 +41,6 @@ export function AppShell({
   event,
   eventError,
   isAdmin,
-  isContributor,
   children,
 }: Readonly<{
   profile: Profile | null;
@@ -49,7 +48,6 @@ export function AppShell({
   event: DailyEvent | null;
   eventError: boolean;
   isAdmin: boolean;
-  isContributor: boolean;
   children: React.ReactNode;
 }>) {
   return (
@@ -75,7 +73,7 @@ export function AppShell({
         {children}
       </main>
 
-      <Taskbar isAdmin={isAdmin} isContributor={isContributor} />
+      <Taskbar isAdmin={isAdmin} />
     </div>
   );
 }

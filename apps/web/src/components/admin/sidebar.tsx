@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Layers,
   MapPin,
+  UserPlus,
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -27,6 +28,7 @@ const ITEMS: readonly SidebarItem[] = [
   { href: "/admin/badges", label: "Badges", icon: Award },
   { href: "/admin/characters", label: "Characters", icon: Users },
   { href: "/admin/review", label: "Review Queue", icon: ClipboardCheck },
+  { href: "/admin/applications", label: "Applications", icon: UserPlus },
 ];
 
 function isActive(pathname: string, href: string): boolean {

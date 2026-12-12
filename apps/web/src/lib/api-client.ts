@@ -1,5 +1,9 @@
 import type {
+  ApplyAsContributor,
   BadgeAward,
+  ContributorApplication,
+  ContributorApplicationDecision,
+  ContributorApplicationReview,
   BadgeDefinition,
   Character,
   ContributorReview,
@@ -40,8 +44,11 @@ export type {
   LessonBlock,
 } from "@repo/contracts";
 import {
+  ContributorApplicationReviewListSchema,
+  ContributorApplicationSchema,
   ContributorDraftListResponseSchema,
   ContributorDraftSchema,
+  MyContributorApplicationSchema,
   ExecuteCodeResponseSchema,
   CodingActivityResponseSchema,
   CodingAttemptResponseSchema,
@@ -587,6 +594,30 @@ export async function updateContributorDraft(apiBaseUrl: string, token: string, 
 /** Submits one revision for review, `POST /v1/api/contributor/drafts/:id/submit`. */
 export async function submitContributorDraft(apiBaseUrl: string, token: string, id: number, revision: number, fetchFn: typeof fetch = fetch): Promise<ContributorDraftItem> {
   return ContributorDraftSchema.parse(await contributorRequest("POST", contributorEndpoint(apiBaseUrl, `/${id}/submit`), token, { revision }, fetchFn));
+}
+
+export type { ApplyAsContributor, ContributorApplication, ContributorApplicationDecision, ContributorApplicationReview };
+
+const apiPath = (apiBaseUrl: string, path: string) => `${apiBaseUrl.replace(/\/$/, "")}${path}`;
+
+/** The caller's latest contributor application (null if none), `GET /v1/api/contributor/application`. */
+export async function getMyContributorApplication(apiBaseUrl: string, token: string, fetchFn: typeof fetch = fetch): Promise<ContributorApplication | null> {
+  return MyContributorApplicationSchema.parse(await contributorRequest("GET", apiPath(apiBaseUrl, "/v1/api/contributor/application"), token, undefined, fetchFn)).application;
+}
+
+/** Applies to become a contributor, `POST /v1/api/contributor/application`. */
+export async function applyAsContributor(apiBaseUrl: string, token: string, input: ApplyAsContributor, fetchFn: typeof fetch = fetch): Promise<ContributorApplication> {
+  return ContributorApplicationSchema.parse(await contributorRequest("POST", apiPath(apiBaseUrl, "/v1/api/contributor/application"), token, input, fetchFn));
+}
+
+/** Pending contributor applications for admins, `GET /v1/api/admin/contributor-applications`. */
+export async function getContributorApplications(apiBaseUrl: string, token: string, fetchFn: typeof fetch = fetch): Promise<ContributorApplicationReview[]> {
+  return ContributorApplicationReviewListSchema.parse(await contributorRequest("GET", apiPath(apiBaseUrl, "/v1/api/admin/contributor-applications"), token, undefined, fetchFn));
+}
+
+/** Approve (grants the role) or reject an application, `POST /v1/api/admin/contributor-applications/:id/decision`. */
+export async function decideContributorApplication(apiBaseUrl: string, token: string, id: number, input: ContributorApplicationDecision, fetchFn: typeof fetch = fetch): Promise<ContributorApplication> {
+  return ContributorApplicationSchema.parse(await contributorRequest("POST", apiPath(apiBaseUrl, `/v1/api/admin/contributor-applications/${id}/decision`), token, input, fetchFn));
 }
 
 /* ── Admin content CRUD ─────────────────────────────────────────── */
