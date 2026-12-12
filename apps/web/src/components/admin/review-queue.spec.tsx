@@ -14,6 +14,7 @@ import { zone } from "@/lib/admin-fixtures";
 import type { ReviewDecisionRecord, ReviewQueueItem } from "@/lib/api-client";
 
 const row: ReviewQueueItem = {
+  kind: "stage",
   id: 7,
   ownerId: "user_abc",
   zoneId: 10,
@@ -37,18 +38,27 @@ const record = (overrides: Partial<ReviewDecisionRecord>): ReviewDecisionRecord 
   reviewerId: "admin",
   reason: "Looks good",
   reviewedAt: "2026-10-21T00:00:00Z",
+  details: {},
+  publishedId: 5,
   publishedStageId: 5,
   ...overrides,
 });
 
 describe("ReviewQueueView", () => {
   it("shows the empty state when nothing is waiting", () => {
-    expect(renderToStaticMarkup(<ReviewQueueView rows={[]} zones={[]} />)).toContain("No revisions waiting for review.");
+    expect(renderToStaticMarkup(<ReviewQueueView rows={[]} catalog={{ regions: [], zones: [], stages: [] }} />)).toContain("No revisions waiting for review.");
   });
 
-  it("lists title, zone, contributor, revision and a link to the detail", () => {
-    const html = renderToStaticMarkup(<ReviewQueueView rows={[row]} zones={[zone(10, 1, "Shell")]} />);
-    for (const text of ["Loops in disguise", "Shell", "user_abc", "/admin/review/7"]) expect(html).toContain(text);
+  it("lists title, kind, map location, contributor, revision and a link to the detail", () => {
+    const html = renderToStaticMarkup(<ReviewQueueView rows={[row]} catalog={{ regions: [{ id: 1, name: "Basics" } as never], zones: [zone(10, 1, "Shell")], stages: [] }} />);
+    for (const text of ["Loops in disguise", "Stage", "Basics › Shell", "user_abc", "/admin/review/7"]) expect(html).toContain(text);
+  });
+
+  it("labels a CTF draft by its stage", () => {
+    const ctf = { ...row, kind: "ctf", stageId: 4, category: "web", difficulty: "beginner", brief: "b", artifactName: "a", artifact: "x" } as unknown as ReviewQueueItem;
+    const html = renderToStaticMarkup(<ReviewQueueView rows={[ctf]} catalog={{ regions: [], zones: [], stages: [{ id: 4, zoneId: 99, title: "XSS 101" } as never] }} />);
+    expect(html).toContain("CTF");
+    expect(html).toContain("XSS 101");
   });
 });
 
@@ -66,7 +76,7 @@ describe("review history", () => {
 
   it("treats only an unreverted approval as published", () => {
     expect(isPublished([record({})])).toBe(true);
-    expect(isPublished([record({}), record({ id: 2, decision: "unpublished", publishedStageId: null })])).toBe(false);
+    expect(isPublished([record({}), record({ id: 2, decision: "unpublished", publishedId: null })])).toBe(false);
     expect(isPublished([])).toBe(false);
   });
 });

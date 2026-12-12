@@ -1,5 +1,6 @@
 import type {
   ApplyAsContributor,
+  ContributorDraftReview,
   BadgeAward,
   ContributorApplication,
   ContributorApplicationDecision,
@@ -717,22 +718,16 @@ const reviewEndpoint = (apiBaseUrl: string, path = "") => `${apiBaseUrl.replace(
 
 export type ReviewQueueItem = ContributorReview;
 export type ReviewDecisionInput = { decision: "approved" | "rejected" | "revision-needed"; reason: string };
-export type ReviewDecisionRecord = {
-  id: number;
-  draftId: number;
-  revision: number;
-  title: string;
-  decision: "approved" | "rejected" | "revision-needed" | "unpublished";
-  lessonContent: ContributorReview["lessonContent"];
-  reviewerId: string | null;
-  reason: string;
-  reviewedAt: string;
-  publishedStageId: number | null;
-};
+export type ReviewDecisionRecord = ContributorDraftReview;
 
 /** Submitted revisions awaiting moderation, `GET /v1/api/admin/contributor-drafts/queue`. */
 export async function getReviewQueue(apiBaseUrl: string, token: string, fetchFn: typeof fetch = fetch): Promise<ReviewQueueItem[]> {
   return adminRequest("GET", reviewEndpoint(apiBaseUrl, "/queue"), token, undefined, fetchFn) as Promise<ReviewQueueItem[]>;
+}
+
+/** One draft (any status) as moderators see it, `GET /v1/api/admin/contributor-drafts/:draftId`. */
+export async function getReviewDraft(apiBaseUrl: string, token: string, id: number, fetchFn: typeof fetch = fetch): Promise<ReviewQueueItem> {
+  return adminRequest("GET", reviewEndpoint(apiBaseUrl, `/${id}`), token, undefined, fetchFn) as Promise<ReviewQueueItem>;
 }
 
 /** A draft's immutable moderation history, `GET /v1/api/admin/contributor-drafts/:draftId/reviews`. */
@@ -745,7 +740,7 @@ export async function reviewRevision(apiBaseUrl: string, token: string, id: numb
   return adminRequest("POST", reviewEndpoint(apiBaseUrl, `/${id}/review`), token, input, fetchFn) as Promise<ReviewDecisionRecord>;
 }
 
-/** Unpublish a published Lesson (reason required), `POST /v1/api/admin/contributor-drafts/:draftId/unpublish`. */
+/** Unpublish what an approved draft published (reason required), `POST /v1/api/admin/contributor-drafts/:draftId/unpublish`. */
 export async function unpublishRevision(apiBaseUrl: string, token: string, id: number, reason: string, fetchFn: typeof fetch = fetch): Promise<ReviewDecisionRecord> {
   return adminRequest("POST", reviewEndpoint(apiBaseUrl, `/${id}/unpublish`), token, { reason }, fetchFn) as Promise<ReviewDecisionRecord>;
 }

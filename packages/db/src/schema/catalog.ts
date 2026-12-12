@@ -278,7 +278,9 @@ export const ctfChallenges = pgTable(
   ],
 );
 
-// A contributor-owned draft Lesson for a Stage-to-be inside a Zone (chapter).
+// A contributor-owned proposal: a Stage lesson (in a Zone), a Zone (in a
+// Region), or a Quest / CTF challenge (in a Stage), per `kind`. Kind-specific
+// fields other than the lesson live in `details` (a CTF's flag only as a hash).
 // It lives apart from `stages`, so no learner query can ever see it. Edits
 // bump `revision` through a conditional UPDATE (optimistic concurrency);
 // submitting freezes that revision: `submitted` rows are never updated again.
@@ -289,11 +291,13 @@ export const contributorDrafts = pgTable(
     ownerId: text("owner_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    zoneId: integer("zone_id")
-      .notNull()
-      .references(() => zones.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull().default("stage"),
+    regionId: integer("region_id").references(() => regions.id, { onDelete: "cascade" }),
+    zoneId: integer("zone_id").references(() => zones.id, { onDelete: "cascade" }),
+    stageId: integer("stage_id").references(() => stages.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
     lessonContent: jsonb("lesson_content").notNull().default([]),
+    details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
     status: text("status").notNull().default("draft"),
     revision: integer("revision").notNull().default(1),
     submittedRevision: integer("submitted_revision"),
@@ -304,6 +308,10 @@ export const contributorDrafts = pgTable(
   (table) => [
     index("contributor_drafts_owner_id_index").on(table.ownerId),
     index("contributor_drafts_zone_id_index").on(table.zoneId),
+    check(
+      "contributor_drafts_parent_check",
+      sql`(${table.kind} = 'stage' and ${table.zoneId} is not null) or (${table.kind} = 'zone' and ${table.regionId} is not null) or (${table.kind} in ('quest', 'ctf') and ${table.stageId} is not null)`,
+    ),
     check(
       "contributor_drafts_state_check",
       sql`(${table.status} in ('draft', 'revision-needed') and ${table.submittedRevision} is null and ${table.submittedAt} is null) or (${table.status} in ('submitted', 'approved', 'rejected') and ${table.submittedRevision} = ${table.revision} and ${table.submittedAt} is not null)`,
@@ -326,6 +334,10 @@ export const contributorDraftReviews = pgTable(
     reason: text("reason").notNull(),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }).notNull().defaultNow(),
     publishedStageId: integer("published_stage_id").references(() => stages.id, { onDelete: "set null" }),
+    // Snapshot of the reviewed revision's non-lesson fields (never the CTF flag hash).
+    details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
+    // The row approval created, in the table matching the draft's kind.
+    publishedId: integer("published_id"),
   },
   (table) => [
     index("contributor_draft_reviews_draft_id_index").on(table.draftId),
