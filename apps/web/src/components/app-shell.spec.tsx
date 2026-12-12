@@ -71,6 +71,7 @@ describe("PlayerChip", () => {
     );
     expect(html).toContain('data-testid="admin-chip"');
     expect(html).toContain("ADMIN");
+    expect(html).toMatch(/<a[^>]*data-testid="admin-chip"[^>]*href="\/admin"/);
   });
 
   it("does not render ADMIN chip for non-admin players", () => {
