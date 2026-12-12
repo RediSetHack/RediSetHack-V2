@@ -183,6 +183,13 @@
       "when": 1792591237735,
       "tag": "0025_illegal_moira_mactaggert",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797054220488,
+      "tag": "0026_contributor_applications",
+      "breakpoints": true
     }
   ]
 }

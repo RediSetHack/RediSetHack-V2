@@ -80,7 +80,6 @@ export default async function Home() {
   const user = userId ? await currentUser() : null;
   const role = (user?.publicMetadata?.role as string | undefined) ?? "user";
   const isAdmin = role === "admin";
-  const isContributor = isAdmin || role === "contributor";
   const userEmail =
     user?.primaryEmailAddress?.emailAddress ??
     user?.emailAddresses?.[0]?.emailAddress ??
@@ -142,7 +141,6 @@ export default async function Home() {
       event={event}
       eventError={eventError}
       isAdmin={isAdmin}
-      isContributor={isContributor}
     >
       <div className="flex flex-col gap-6">
         <Window title="DASHBOARD.EXE">

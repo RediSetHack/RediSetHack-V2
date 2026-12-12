@@ -13,6 +13,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   badges: "Badges",
   characters: "Characters",
   review: "Review Queue",
+  applications: "Applications",
 };
 
 /**

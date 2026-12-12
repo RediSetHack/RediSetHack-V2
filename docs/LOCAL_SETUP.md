@@ -156,6 +156,10 @@ Roles are read from the Clerk user's **`publicMetadata.role`**. It can only be w
 
 To go back to a plain user, delete the `role` key.
 
+### Contributor applications (in-app)
+
+Learners can also ask for the role themselves: **Contribute** in the taskbar opens `/contribute`, which shows an application form to anyone who is not yet a contributor. Admins see pending applications under **Admin → Applications**; approving one sets `publicMetadata.role = "contributor"` through the Clerk Backend API (admins are never demoted), and rejecting one requires a note the learner sees before reapplying. The learner signs out and back in after approval.
+
 ### Assigning a role (Backend API, scriptable)
 
 ```sh

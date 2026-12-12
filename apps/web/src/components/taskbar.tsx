@@ -26,6 +26,7 @@ const WINDOW_BUTTONS = [
   { href: "/quests", label: "Quests", icon: Flag },
   { href: "/codelab", label: "Codelab", icon: Terminal },
   { href: "/ctf", label: "CTF", icon: Bug },
+  { href: "/contribute", label: "Contribute", icon: FolderEdit },
   { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
   { href: "/profile", label: "Profile", icon: User },
 ] as const;
@@ -54,12 +55,10 @@ function Clock() {
 
 export function Taskbar({
   isAdmin = false,
-  isContributor = false,
   currentPath,
   initialStartOpen = false,
 }: Readonly<{
   isAdmin?: boolean;
-  isContributor?: boolean;
   currentPath?: string;
   initialStartOpen?: boolean;
 }>) {
@@ -68,13 +67,8 @@ export function Taskbar({
   const { signOut } = useClerk();
   const [startOpen, setStartOpen] = useState(initialStartOpen);
 
-  const canContribute = isContributor || isAdmin;
-
   const entries = [
     ...START_ENTRIES,
-    ...(canContribute
-      ? [{ href: "/contribute", label: "Contribute", icon: FolderEdit, section: "more" as const }]
-      : []),
     ...(isAdmin
       ? [{ href: "/admin", label: "Control Panel", icon: Shield, section: "more" as const }]
       : []),
@@ -138,7 +132,7 @@ export function Taskbar({
         )}
       </div>
 
-      <ul className="grid w-full grid-cols-6 gap-1 sm:mx-auto sm:flex sm:w-auto sm:items-center">
+      <ul className="grid w-full grid-cols-7 gap-1 sm:mx-auto sm:flex sm:w-auto sm:items-center">
         {WINDOW_BUTTONS.map((button) => {
           const active = pathname.startsWith(button.href);
           return (

@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import type { ContributorDraftItem } from "@/lib/api-client";
-import { ContributorAccessDenied, ContributorDrafts } from "./contributor-drafts";
+import { ContributorDrafts } from "./contributor-drafts";
 
 function makeDraft(overrides: Partial<ContributorDraftItem> = {}): ContributorDraftItem {
   return {
@@ -60,16 +60,5 @@ describe("Contributor drafts", () => {
 
     expect(markup).toContain("No drafts yet. Start one to propose a new Stage.");
     expect(markup).toContain("NEW DRAFT");
-  });
-});
-
-describe("Contributor access denied", () => {
-  it("is an info dialog that says why the drafts are closed", () => {
-    const markup = renderToStaticMarkup(<ContributorAccessDenied />);
-
-    expect(markup).toContain("<dialog");
-    expect(markup).toContain('aria-labelledby="contribute-denied-title"');
-    expect(markup).toContain("lucide-info");
-    expect(markup).toContain("Only approved contributors can write drafts.");
   });
 });

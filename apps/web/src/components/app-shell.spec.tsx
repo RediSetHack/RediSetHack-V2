@@ -178,9 +178,9 @@ describe("EventBanner variants", () => {
 });
 
 describe("Taskbar: Start menu role gating", () => {
-  it("shows only base programs for standard learner (no Contribute, no Control Panel)", () => {
+  it("shows base programs, including Contribute, but no Control Panel for a learner", () => {
     const html = renderToStaticMarkup(
-      <Taskbar isAdmin={false} isContributor={false} initialStartOpen={true} />,
+      <Taskbar isAdmin={false} initialStartOpen={true} />,
     );
     expect(html).toContain('role="menu"');
     expect(html).toContain("Map");
@@ -191,21 +191,13 @@ describe("Taskbar: Start menu role gating", () => {
     expect(html).toContain("CTF");
     expect(html).toContain("Side Quests");
     expect(html).toContain("Sign out");
-    expect(html).not.toContain("Contribute");
+    expect(html).toContain('href="/contribute"');
     expect(html).not.toContain("Control Panel");
   });
 
-  it("shows Contribute but not Control Panel for contributor role", () => {
+  it("adds Control Panel for admin role", () => {
     const html = renderToStaticMarkup(
-      <Taskbar isAdmin={false} isContributor={true} initialStartOpen={true} />,
-    );
-    expect(html).toContain("Contribute");
-    expect(html).not.toContain("Control Panel");
-  });
-
-  it("shows both Contribute and Control Panel for admin role", () => {
-    const html = renderToStaticMarkup(
-      <Taskbar isAdmin={true} isContributor={false} initialStartOpen={true} />,
+      <Taskbar isAdmin={true} initialStartOpen={true} />,
     );
     expect(html).toContain("Contribute");
     expect(html).toContain("Control Panel");
@@ -215,7 +207,7 @@ describe("Taskbar: Start menu role gating", () => {
 describe("Taskbar: Active window button & mobile layout", () => {
   it("marks the active page window button with aria-current and pressed physical styling", () => {
     const html = renderToStaticMarkup(
-      <Taskbar currentPath="/quests" isAdmin={false} isContributor={false} />,
+      <Taskbar currentPath="/quests" isAdmin={false} />,
     );
     // Quests button is active
     expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*href="\/quests"/);
@@ -227,34 +219,35 @@ describe("Taskbar: Active window button & mobile layout", () => {
 
   it("marks the CTF window button active on /ctf", () => {
     const html = renderToStaticMarkup(
-      <Taskbar currentPath="/ctf" isAdmin={false} isContributor={false} />,
+      <Taskbar currentPath="/ctf" isAdmin={false} />,
     );
     expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*href="\/ctf"/);
   });
 
   it("switches active state when navigating to /codelab", () => {
     const html = renderToStaticMarkup(
-      <Taskbar currentPath="/codelab" isAdmin={false} isContributor={false} />,
+      <Taskbar currentPath="/codelab" isAdmin={false} />,
     );
     expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*href="\/codelab"/);
     expect(html).not.toMatch(/<a[^>]*aria-current="page"[^>]*href="\/quests"/);
   });
 
-  it("renders 6 window buttons in mobile grid without horizontal scroll", () => {
+  it("renders 7 window buttons in mobile grid without horizontal scroll", () => {
     const html = renderToStaticMarkup(
-      <Taskbar currentPath="/map" isAdmin={false} isContributor={false} />,
+      <Taskbar currentPath="/map" isAdmin={false} />,
     );
-    // 6 buttons present
+    // 7 buttons present
     expect(html).toContain('href="/map"');
     expect(html).toContain('href="/quests"');
     expect(html).toContain('href="/codelab"');
     expect(html).toContain('href="/ctf"');
+    expect(html).toContain('href="/contribute"');
     expect(html).toContain('href="/leaderboard"');
     expect(html).toContain('href="/profile"');
 
     // Desktop controls hidden on mobile
     expect(html).toContain("hidden sm:block");
-    expect(html).toContain("grid-cols-6");
+    expect(html).toContain("grid-cols-7");
     expect(html).toContain("overflow-x-hidden");
   });
 });
@@ -275,7 +268,7 @@ describe("AppShell & MinimalHeader", () => {
         event={bonusEvent}
         eventError={false}
         isAdmin={true}
-        isContributor={true}
+       
       >
         <div data-testid="page-content">Hello Learner</div>
       </AppShell>,
@@ -296,7 +289,7 @@ describe("AppShell & MinimalHeader", () => {
         event={normalEvent}
         eventError={false}
         isAdmin={false}
-        isContributor={false}
+       
       >
         <div>Content</div>
       </AppShell>,

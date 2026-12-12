@@ -43,3 +43,18 @@ export class ActivityNotFoundError extends Error {
 export class DraftReviewConflictError extends Error {
   constructor() { super("This review action is no longer available"); this.name = "DraftReviewConflictError"; }
 }
+
+export class ApplicationNotFoundError extends Error {
+  constructor() {
+    super("Contributor application not found");
+    this.name = "ApplicationNotFoundError";
+  }
+}
+
+/** Applying while already a contributor/admin or with one pending, or deciding an already-decided application. */
+export class ApplicationConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ApplicationConflictError";
+  }
+}
