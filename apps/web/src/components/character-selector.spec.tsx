@@ -110,6 +110,9 @@ describe("CharacterSelector", () => {
       <CharacterSelector characters={mockCharacters} initialCharacterId={1} />,
     );
 
+    expect(html).toMatch(
+      /role="status"[^>]*><\/[^>]+>\s*<button[^>]*>save character/,
+    );
     expect(html).toContain("save character");
   });
 

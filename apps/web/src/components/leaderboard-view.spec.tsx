@@ -241,12 +241,14 @@ describe("Leaderboard states", () => {
   it("shows the empty state when nobody has earned XP yet", () => {
     const markup = render(makeLeaderboard({ total: 0, entries: [] }));
 
+    expect(markup).toMatch(/<h1[^>]*>leaderboard<\/h1>/);
     expect(markup).toContain("No one has earned XP yet.");
   });
 
   it("shows the error state with a retry when the leaderboard fails to load", () => {
     const markup = render(null, null, true);
 
+    expect(markup).toMatch(/<h1[^>]*>leaderboard<\/h1>/);
     expect(markup).toContain(
       "The leaderboard could not be loaded. Please try again.",
     );

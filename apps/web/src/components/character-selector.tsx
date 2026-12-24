@@ -1,18 +1,11 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 
 import { selectUserCharacter, type CharacterOption } from "@/lib/api-client";
-import {
-  Alert,
-  Avatar,
-  Button,
-  Card,
-  RadioCard,
-  Toast,
-} from "@/components/neo";
+import { Alert, Avatar, Button, Card, RadioCard } from "@/components/neo";
 
 interface CharacterSelectorProps {
   readonly characters: readonly CharacterOption[];
@@ -90,6 +83,12 @@ export function CharacterSelector({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!notice) return;
+    const timeout = setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(timeout);
+  }, [notice]);
+
   const handleSave = async () => {
     if (selectedId === null) return;
     setIsLoading(true);
@@ -114,7 +113,6 @@ export function CharacterSelector({
 
   return (
     <div className="w-full space-y-4">
-      {notice && <Toast onDismiss={() => setNotice(null)}>{notice}</Toast>}
       <div className="flex flex-col gap-1">
         <p className="text-sm text-(--neo-muted)">
           Pick a new identity for your learning journey — your XP, Badges and
@@ -122,13 +120,12 @@ export function CharacterSelector({
         </p>
       </div>
 
-      {error && <Alert>{error}</Alert>}
-
       <CharacterRadioGrid
         characters={characters}
         selectedId={selectedId}
         onSelect={(character) => {
           setSelectedId(character.id);
+          setNotice(null);
           setError(null);
         }}
         disabled={isLoading}
@@ -136,7 +133,11 @@ export function CharacterSelector({
         columns="grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
       />
 
-      <div className="flex items-center justify-end">
+      {error && <Alert>{error}</Alert>}
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <span role="status" className="text-sm font-bold">
+          {notice}
+        </span>
         <Button
           loading={isLoading}
           onClick={handleSave}

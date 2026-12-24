@@ -81,17 +81,21 @@ export function LeaderboardView({
   error: boolean;
   currentUserId: string | null;
 }>) {
-  if (error) {
+  const heading = <h1 className="text-4xl sm:text-5xl">leaderboard</h1>;
+  if (error || !leaderboard || leaderboard.entries.length === 0) {
     return (
-      <Alert className="space-y-3">
-        <p>The leaderboard could not be loaded. Please try again.</p>
-        <RetryButton />
-      </Alert>
+      <div className="flex flex-col gap-6">
+        {heading}
+        {error ? (
+          <Alert className="space-y-3">
+            <p>The leaderboard could not be loaded. Please try again.</p>
+            <RetryButton />
+          </Alert>
+        ) : (
+          <Card role="status">No one has earned XP yet.</Card>
+        )}
+      </div>
     );
-  }
-
-  if (!leaderboard || leaderboard.entries.length === 0) {
-    return <Card role="status">No one has earned XP yet.</Card>;
   }
 
   const { entries, page, limit, total, me } = leaderboard;
@@ -101,7 +105,7 @@ export function LeaderboardView({
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-4xl sm:text-5xl">leaderboard</h1>
+      {heading}
 
       {podium.length > 0 && (
         <ol
@@ -163,7 +167,7 @@ export function LeaderboardView({
         )}
       </nav>
       {me && (
-        <Card className="sticky bottom-4 z-20 ml-auto bg-(--neo-yellow) p-3 font-bold">
+        <Card className="sticky bottom-4 z-20 ml-auto sm:max-w-xs bg-(--neo-yellow) p-3 font-bold">
           your rank #{me.rank} · {formatXp(me.totalXp)}
         </Card>
       )}
