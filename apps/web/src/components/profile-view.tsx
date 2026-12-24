@@ -1,21 +1,29 @@
 import { CharacterSelector } from "@/components/character-selector";
 import { COMPETENCIES } from "@repo/contracts";
-import type { CharacterOption, LearningStreak, Profile } from "@/lib/api-client";
+import type {
+  CharacterOption,
+  LearningStreak,
+  Profile,
+} from "@/lib/api-client";
 import { AccomplishmentSummary } from "@/components/accomplishments";
 import { ProfileSharing } from "@/components/profile-sharing";
 import { LearningStreakGraph } from "@/components/learning-streak-graph";
 import { AccountWindow } from "@/components/account-window";
+import Link from "next/link";
 import {
-  AvatarOrInitial,
-  BadgeTile,
+  Alert,
+  Avatar,
+  Blob,
+  Card,
   Progress,
-  Window,
-} from "@/components/y2k";
+  Star,
+  Tag,
+} from "@/components/neo";
 import { formatXp, levelProgress } from "@/lib/format";
 
 type ActivityEvent = Profile["activity"][number];
 
-/** Read-only account details rendered in the Account window. */
+/** Read-only account details rendered in the account card. */
 export type AccountDetails = {
   readonly name: string | null;
   readonly email: string | null;
@@ -33,29 +41,32 @@ function activityOutcome(event: ActivityEvent): string {
     return `${label} · ${event.outcome.xpAwarded} XP`;
   }
   if (event.activityType === "quest") {
-    if (event.outcome.status === "expired") return "Expired · no assessed answers";
+    if (event.outcome.status === "expired")
+      return "Expired · no assessed answers";
     const label = event.outcome.passed ? "Passed" : "Not passed";
     return `${label} · ${event.outcome.score}% · ${event.outcome.xpAwarded} XP`;
   }
   return `Completed · ${event.outcome.xpAwarded} XP · not assessed`;
 }
 
-function CharacterSummary({ profile }: Readonly<{ profile: Profile }>) {
+function CharacterSummary({
+  profile,
+  name,
+}: Readonly<{ profile: Profile; name: string | null }>) {
   const character = profile.character;
   const { level, intoLevel, span } = levelProgress(profile.totalXp);
 
   return (
-    <Window title="CHARACTER.EXE" bodyClassName="flex flex-wrap items-center gap-4">
-      <AvatarOrInitial
-        src={character?.imageUrl}
+    <Card className="relative flex items-center gap-4 bg-(--neo-lavender) p-4 sm:p-6">
+      <Star className="absolute -top-5 right-2 size-12" />
+      <Avatar
+        src={character?.imageUrl ?? undefined}
         name={character?.name ?? "?"}
-        className="size-16"
       />
       <div className="min-w-0 flex-1 space-y-2">
-        <p className="font-pixel text-[11px] leading-relaxed">
-          {character?.name ?? "No Character selected"}
-        </p>
-        <p className="font-body text-sm font-bold">
+        <strong className="block text-2xl">{name ?? "Adventurer"}</strong>
+        <p>{character?.name ?? "No Character selected"}</p>
+        <p className="text-sm font-bold">
           Adventurer Rank {profile.adventurerRank} • {formatXp(profile.totalXp)}
         </p>
         <div className="max-w-xs">
@@ -66,7 +77,7 @@ function CharacterSummary({ profile }: Readonly<{ profile: Profile }>) {
           />
         </div>
       </div>
-    </Window>
+    </Card>
   );
 }
 
@@ -79,22 +90,30 @@ function BadgeGrid({
 }>) {
   if (badges.length === 0) {
     return (
-      <p className="font-body text-sm font-bold text-muted-foreground">
-        No Badges earned yet — complete Quests and Codelab challenges to start earning them.
+      <p className="text-sm text-(--neo-muted)">
+        No Badges earned yet — complete Quests and Codelab challenges to start
+        earning them.
       </p>
     );
   }
 
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    <ul className="neo-stagger grid gap-3 sm:grid-cols-2">
       {badges.map((badge) => (
-        <BadgeTile
+        <li
           key={badge.badgeDefinitionId}
-          name={badge.name}
-          description={descriptions[badge.slug]}
-          imageUrl={badge.imageUrl}
-          earnedCount={badge.count}
-        />
+          className="neo-card neo-flat space-y-2 p-4"
+          title={descriptions[badge.slug]}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <Avatar name={badge.name} src={badge.imageUrl ?? undefined} />
+            <strong className="min-w-16 flex-1">{badge.name}</strong>
+            <Tag>Earned ×{badge.count}</Tag>
+          </div>
+          {descriptions[badge.slug] && (
+            <p className="text-sm">{descriptions[badge.slug]}</p>
+          )}
+        </li>
       ))}
     </ul>
   );
@@ -108,6 +127,7 @@ export function ProfileView({
   charactersError,
   badgeDescriptions,
   account,
+  canApply = false,
   apiUrl,
 }: Readonly<{
   profile: Profile | null;
@@ -117,122 +137,159 @@ export function ProfileView({
   charactersError: boolean;
   badgeDescriptions: Readonly<Record<string, string>>;
   account: AccountDetails;
+  canApply?: boolean;
   apiUrl: string;
 }>) {
-  if (profileError || !profile) {
-    return (
-      <Window title="PROFILE.EXE">
-        <p role="alert" className="font-body text-sm font-bold text-btn-danger">
-          Your profile could not be loaded. Please try again later.
-        </p>
-      </Window>
-    );
-  }
-
   return (
-    <div className="space-y-6">
-      <CharacterSummary profile={profile} />
-
-      <Window title="STATS.EXE">
-        <AccomplishmentSummary summary={profile} />
-      </Window>
-
-      <Window title="LEARNING_STREAK.EXE">
-        <LearningStreakGraph streak={streak} />
-      </Window>
-
-      <Window title="BADGES.EXE">
-        <BadgeGrid badges={profile.badges} descriptions={badgeDescriptions} />
-      </Window>
-
-      <Window title="CHANGE_CHARACTER.EXE" bodyClassName="space-y-3">
-        {charactersError ? (
-          <p role="alert" className="font-body text-sm font-bold text-btn-danger">
-            The character catalog could not be loaded. Please try again later.
-          </p>
+    <div className="neo-page space-y-6 wrap-anywhere">
+      <div className="flex items-center gap-3">
+        <h1 className="text-4xl sm:text-5xl">profile</h1>
+        <Blob className="size-12" />
+      </div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        {profile && !profileError ? (
+          <CharacterSummary profile={profile} name={account.name} />
         ) : (
-          <CharacterSelector
-            characters={characters}
-            initialCharacterId={profile.character?.id ?? null}
-            apiUrl={apiUrl}
-          />
+          <Alert>
+            Your profile could not be loaded. Please try again later.
+          </Alert>
         )}
-      </Window>
-
-      <Window title="ACCOUNT.EXE" bodyClassName="space-y-2">
-        <AccountWindow name={account.name} email={account.email} />
-      </Window>
-
-      <Window title="SHARED_PROFILE.EXE" bodyClassName="space-y-3">
-        <ProfileSharing initialShareId={profile.sharing.shareId} apiUrl={apiUrl} />
-      </Window>
-
-      <section aria-label="Initial competency baseline" className="space-y-3">
-        <Window title="INITIAL_COMPETENCY_BASELINE.EXE">
-          {profile.initialCompetencyBaseline ? (
-            <>
-              <p className="font-body text-sm font-bold text-muted-foreground">
-                Assessment-based snapshot; this is not a trained ML estimate. Completed{" "}
-                {new Date(profile.initialCompetencyBaseline.completedAt).toLocaleDateString()} (version{" "}
-                {profile.initialCompetencyBaseline.assessmentVersion.slice(0, 12)}).
-              </p>
-              <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {profile.initialCompetencyBaseline.skills.map((skill) => (
-                  <li
-                    key={skill.id}
-                    className="border-2 border-border bg-window-body p-3 shadow-[3px_3px_0_var(--border)]"
-                  >
-                    <span className="font-body text-sm font-bold text-foreground">
-                      {COMPETENCIES.find(({ id }) => id === skill.id)?.title ?? skill.id}
-                    </span>
-                    <p className="font-body text-xs font-bold text-muted-foreground">
-                      {skill.score === null
-                        ? "Unassessed"
-                        : `${skill.score}% correct (${skill.correct}/${skill.assessed} questions)`}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p className="font-body text-sm font-bold text-muted-foreground">
-              No initial assessment completed yet. Complete the designated assessment from Quests to establish your baseline.
-            </p>
+        <div className="space-y-3">
+          <Card className="space-y-3 p-4 sm:p-6">
+            <h2 className="text-2xl">account</h2>
+            <AccountWindow name={account.name} email={account.email} />
+          </Card>
+          {canApply && (
+            <Link
+              href="/contribute"
+              className="inline-block font-bold underline underline-offset-4"
+            >
+              apply to contribute
+            </Link>
           )}
-        </Window>
-      </section>
+        </div>
+      </div>
+      {profile && !profileError && (
+        <>
+          <Card flat className="neo-reveal space-y-4 p-4 sm:p-6">
+            <h2 className="text-2xl">stats</h2>
+            <AccomplishmentSummary summary={profile} />
+          </Card>
 
-      <section aria-label="Recent learning activity" className="space-y-3">
-        <Window title="RECENT_LEARNING_ACTIVITY.EXE">
-          {profile.activity.length === 0 ? (
-            <p className="font-body text-sm font-bold text-muted-foreground">
-              No learning activity yet.
-            </p>
-          ) : (
-            <ul className="space-y-2">
-              {profile.activity.map((event) => (
-                <li
-                  key={event.id}
-                  className="border-2 border-border bg-window-body p-3 shadow-[3px_3px_0_var(--border)]"
-                >
-                  <span className="font-body text-sm font-bold text-foreground">
-                    {activityTitle(event)}
-                  </span>
-                  <p className="font-body text-xs font-bold text-muted-foreground">
-                    {activityOutcome(event)}
+          <Card flat className="neo-reveal space-y-4 p-4 sm:p-6">
+            <h2 className="text-2xl">learning streak</h2>
+            <LearningStreakGraph streak={streak} />
+          </Card>
+
+          <Card flat className="neo-reveal space-y-4 p-4 sm:p-6">
+            <h2 className="text-2xl">badges</h2>
+            <BadgeGrid
+              badges={profile.badges}
+              descriptions={badgeDescriptions}
+            />
+          </Card>
+
+          <Card flat className="neo-reveal space-y-4 p-4 sm:p-6">
+            <h2 className="text-2xl">change character</h2>
+            {charactersError ? (
+              <Alert>
+                The character catalog could not be loaded. Please try again
+                later.
+              </Alert>
+            ) : (
+              <CharacterSelector
+                characters={characters}
+                initialCharacterId={profile.character?.id ?? null}
+                apiUrl={apiUrl}
+              />
+            )}
+          </Card>
+
+          <Card flat className="neo-reveal space-y-4 p-4 sm:p-6">
+            <h2 className="text-2xl">shared profile</h2>
+            <ProfileSharing
+              initialShareId={profile.sharing.shareId}
+              apiUrl={apiUrl}
+            />
+          </Card>
+
+          <section
+            aria-label="Initial competency baseline"
+            className="space-y-3"
+          >
+            <Card flat className="neo-reveal space-y-4 p-4 sm:p-6">
+              <h2 className="text-2xl">initial competency baseline</h2>
+              {profile.initialCompetencyBaseline ? (
+                <>
+                  <p className="text-sm text-(--neo-muted)">
+                    Assessment-based snapshot; this is not a trained ML
+                    estimate. Completed{" "}
+                    {new Date(
+                      profile.initialCompetencyBaseline.completedAt,
+                    ).toLocaleDateString()}{" "}
+                    (version{" "}
+                    {profile.initialCompetencyBaseline.assessmentVersion.slice(
+                      0,
+                      12,
+                    )}
+                    ).
                   </p>
-                  <time
-                    className="font-body text-xs font-bold text-muted-foreground"
-                    dateTime={event.occurredAt}
-                  >
-                    {new Date(event.occurredAt).toLocaleString()}
-                  </time>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Window>
-      </section>
+                  <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {profile.initialCompetencyBaseline.skills.map((skill) => (
+                      <li key={skill.id} className="neo-card neo-flat p-3">
+                        <span className="text-sm font-bold">
+                          {COMPETENCIES.find(({ id }) => id === skill.id)
+                            ?.title ?? skill.id}
+                        </span>
+                        <p className="text-sm text-(--neo-muted)">
+                          {skill.score === null
+                            ? "Unassessed"
+                            : `${skill.score}% correct (${skill.correct}/${skill.assessed} questions)`}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p className="text-sm text-(--neo-muted)">
+                  No initial assessment completed yet. Complete the designated
+                  assessment from Quests to establish your baseline.
+                </p>
+              )}
+            </Card>
+          </section>
+
+          <section aria-label="Recent learning activity" className="space-y-3">
+            <Card flat className="neo-reveal space-y-4 p-4 sm:p-6">
+              <h2 className="text-2xl">recent learning activity</h2>
+              {profile.activity.length === 0 ? (
+                <p className="text-sm text-(--neo-muted)">
+                  No learning activity yet.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {profile.activity.map((event) => (
+                    <li key={event.id} className="neo-card neo-flat p-3">
+                      <span className="text-sm font-bold">
+                        {activityTitle(event)}
+                      </span>
+                      <p className="text-sm text-(--neo-muted)">
+                        {activityOutcome(event)}
+                      </p>
+                      <time
+                        className="text-sm text-(--neo-muted)"
+                        dateTime={event.occurredAt}
+                      >
+                        {new Date(event.occurredAt).toLocaleString()}
+                      </time>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </section>
+        </>
+      )}
     </div>
   );
 }

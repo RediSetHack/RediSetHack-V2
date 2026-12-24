@@ -3,10 +3,16 @@
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
-import { AlertTriangle } from "lucide-react";
+
 import { selectUserCharacter, type CharacterOption } from "@/lib/api-client";
-import { Alert, Avatar, Button, Card, RadioCard } from "@/components/neo";
-import { SaveButton, useToast } from "@/components/y2k-dialog";
+import {
+  Alert,
+  Avatar,
+  Button,
+  Card,
+  RadioCard,
+  Toast,
+} from "@/components/neo";
 
 interface CharacterSelectorProps {
   readonly characters: readonly CharacterOption[];
@@ -76,7 +82,7 @@ export function CharacterSelector({
   apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001",
 }: CharacterSelectorProps) {
   const { getToken } = useAuth();
-  const { push } = useToast();
+  const [notice, setNotice] = useState<string | null>(null);
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<number | null>(
     initialCharacterId,
@@ -88,6 +94,7 @@ export function CharacterSelector({
     if (selectedId === null) return;
     setIsLoading(true);
     setError(null);
+    setNotice(null);
 
     try {
       const token = await getToken();
@@ -96,7 +103,7 @@ export function CharacterSelector({
       }
 
       await selectUserCharacter(apiUrl, token, selectedId);
-      push("Character updated.");
+      setNotice("Character updated.");
       router.refresh();
     } catch {
       setError("Character could not be saved. Try again.");
@@ -107,25 +114,15 @@ export function CharacterSelector({
 
   return (
     <div className="w-full space-y-4">
+      {notice && <Toast onDismiss={() => setNotice(null)}>{notice}</Toast>}
       <div className="flex flex-col gap-1">
-        <h2 className="font-pixel text-[11px] leading-relaxed">
-          Change Character
-        </h2>
-        <p className="font-body text-sm font-bold text-muted-foreground">
+        <p className="text-sm text-(--neo-muted)">
           Pick a new identity for your learning journey — your XP, Badges and
           progress stay the same.
         </p>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="flex items-center gap-2 border-2 border-border bg-btn-danger p-3 text-white shadow-[2px_2px_0_var(--border)]"
-        >
-          <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
-          <p className="font-body text-sm font-bold">{error}</p>
-        </div>
-      )}
+      {error && <Alert>{error}</Alert>}
 
       <CharacterRadioGrid
         characters={characters}
@@ -140,13 +137,13 @@ export function CharacterSelector({
       />
 
       <div className="flex items-center justify-end">
-        <SaveButton
-          busy={isLoading}
+        <Button
+          loading={isLoading}
           onClick={handleSave}
           disabled={selectedId === null || isLoading}
         >
-          SAVE CHARACTER
-        </SaveButton>
+          save character
+        </Button>
       </div>
     </div>
   );

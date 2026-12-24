@@ -1,15 +1,8 @@
-import { FeedbackState } from "@/components/y2k-dialog";
-
-export default function SideQuestsLoading() {
+import { Card } from "@/components/neo";
+export default function Loading() {
   return (
-    <div className="mx-auto w-full max-w-5xl p-6 sm:p-10">
-      <FeedbackState
-        loading
-        loadingTitle="SIDE-QUESTS.EXE"
-        loadingLabel="Loading Side Quests"
-      >
-        {null}
-      </FeedbackState>
+    <div className="mx-auto w-full max-w-5xl p-4 sm:p-10">
+      <Card role="status">Loading side quests…</Card>
     </div>
   );
 }

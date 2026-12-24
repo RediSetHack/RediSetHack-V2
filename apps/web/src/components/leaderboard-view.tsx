@@ -1,20 +1,10 @@
 import { cn } from "@/lib/utils";
 import { getPageInfo } from "@/lib/pagination";
 import type { Leaderboard, LeaderboardEntry } from "@/lib/api-client";
-import {
-  AvatarOrInitial,
-  Pager,
-  PixelTrophy,
-  Table,
-  Tbody,
-  Td,
-  Th,
-  Thead,
-  Tr,
-  Window,
-  XPChip,
-} from "@/components/y2k";
-import { FeedbackState } from "@/components/y2k-dialog";
+import { Alert, Avatar, Card, Table, Tag } from "./neo";
+import Link from "next/link";
+import { Trophy } from "lucide-react";
+import { RetryButton } from "./retry-button";
 import { formatXp } from "@/lib/format";
 import {
   displayName,
@@ -40,24 +30,22 @@ function PodiumCard({
   return (
     <li
       className={cn(
-        "flex flex-col items-center gap-2 border-2 border-border bg-window-body p-4 text-center shadow-[4px_4px_0_var(--border)]",
+        "flex flex-col items-center gap-2 neo-card p-4 text-center",
+        layout.tallest ? "bg-(--neo-yellow)" : "bg-(--neo-surface)",
         PODIUM_POSITION_CLASS[layout.position],
         layout.tallest && "sm:px-6 sm:py-6",
       )}
     >
-      <span className="font-pixel text-[9px] leading-relaxed text-muted-foreground">
-        {layout.label}
+      <span className="text-lg font-bold text-(--neo-muted)">
+        {layout.label.toLowerCase()}
       </span>
-      <PixelTrophy size={layout.tallest ? 48 : 32} />
-      <AvatarOrInitial
-        name={displayName(entry)}
-        className={cn("size-12", layout.tallest && "size-16")}
-      />
-      <p className="max-w-full break-words font-pixel text-[9px] leading-relaxed text-foreground">
+      <Trophy aria-hidden size={layout.tallest ? 48 : 32} />
+      <Avatar name={displayName(entry)} />
+      <p className="max-w-full break-words text-lg font-bold">
         {displayName(entry)}
       </p>
-      <p className="font-body text-sm font-bold">LV {entry.level}</p>
-      <XPChip xp={entry.totalXp} />
+      <p className="text-sm font-bold">LV {entry.level}</p>
+      <Tag>{formatXp(entry.totalXp)}</Tag>
     </li>
   );
 }
@@ -67,22 +55,20 @@ function LeaderboardRow({
   you,
 }: Readonly<{ entry: LeaderboardEntry; you: boolean }>) {
   return (
-    <Tr
-      className={cn(you && "bg-accent/40 hover:bg-accent/50")}
+    <tr
+      className={cn(you && "bg-(--neo-teal)/30")}
       aria-current={you ? "true" : undefined}
     >
-      <Td>{entry.rank}</Td>
-      <Td>
+      <td>{entry.rank}</td>
+      <td className="wrap-anywhere">
         {displayName(entry)}
-        {you && <span className="text-muted-foreground"> (you)</span>}
-      </Td>
-      <Td>LV {entry.level}</Td>
-      <Td className="text-right">
-        <span className="font-pixel-lg text-lg leading-none">
-          {formatXp(entry.totalXp)}
-        </span>
-      </Td>
-    </Tr>
+        {you && <span className="text-(--neo-muted)"> (you)</span>}
+      </td>
+      <td>LV {entry.level}</td>
+      <td className="whitespace-nowrap">
+        <span className="font-bold">{formatXp(entry.totalXp)}</span>
+      </td>
+    </tr>
   );
 }
 
@@ -97,25 +83,15 @@ export function LeaderboardView({
 }>) {
   if (error) {
     return (
-      <FeedbackState
-        error
-        errorMessage="The leaderboard could not be loaded. Please try again."
-      >
-        {null}
-      </FeedbackState>
+      <Alert className="space-y-3">
+        <p>The leaderboard could not be loaded. Please try again.</p>
+        <RetryButton />
+      </Alert>
     );
   }
 
   if (!leaderboard || leaderboard.entries.length === 0) {
-    return (
-      <FeedbackState
-        empty
-        emptyTitle="LEADERBOARD.EXE"
-        emptyMessage="No one has earned XP yet."
-      >
-        {null}
-      </FeedbackState>
-    );
+    return <Card role="status">No one has earned XP yet.</Card>;
   }
 
   const { entries, page, limit, total, me } = leaderboard;
@@ -125,55 +101,71 @@ export function LeaderboardView({
 
   return (
     <div className="flex flex-col gap-6">
-      <Window title="LEADERBOARD.EXE">
-        <h1 className="mb-4 font-pixel text-[18px] leading-relaxed text-foreground">
-          Leaderboard
-        </h1>
+      <h1 className="text-4xl sm:text-5xl">leaderboard</h1>
 
-        {podium.length > 0 && (
-          <ol
-            aria-label="Top three learners"
-            className="mb-4 grid grid-cols-1 items-end gap-3 sm:grid-cols-3"
+      {podium.length > 0 && (
+        <ol
+          aria-label="Top three learners"
+          className="neo-stagger grid grid-cols-1 items-end gap-3 sm:grid-cols-3"
+        >
+          {podium.map(({ entry, place }) => (
+            <PodiumCard key={entry.userId} entry={entry} place={place} />
+          ))}
+        </ol>
+      )}
+
+      <Table className="text-sm [&_td]:px-1 [&_th]:px-1 sm:[&_td]:px-4 sm:[&_th]:px-4">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Name</th>
+            <th>Level</th>
+            <th className="whitespace-nowrap">XP</th>
+          </tr>
+        </thead>
+        <tbody>
+          {entries.map((entry) => (
+            <LeaderboardRow
+              key={entry.userId}
+              entry={entry}
+              you={isCurrentUser(entry, currentUserId)}
+            />
+          ))}
+        </tbody>
+      </Table>
+
+      <nav
+        aria-label="Pagination"
+        className="flex flex-wrap items-center justify-center gap-3 text-sm"
+      >
+        {page > 1 ? (
+          <Link
+            className="neo-button neo-press neo-ghost"
+            href={hrefFor(page - 1)}
           >
-            {podium.map(({ entry, place }) => (
-              <PodiumCard key={entry.userId} entry={entry} place={place} />
-            ))}
-          </ol>
+            previous
+          </Link>
+        ) : (
+          <span aria-disabled="true">previous</span>
         )}
-
-        <Table>
-          <Thead>
-            <Tr>
-              <Th>Rank</Th>
-              <Th>Name</Th>
-              <Th>Level</Th>
-              <Th className="text-right">XP</Th>
-            </Tr>
-          </Thead>
-          <Tbody>
-            {entries.map((entry) => (
-              <LeaderboardRow
-                key={entry.userId}
-                entry={entry}
-                you={isCurrentUser(entry, currentUserId)}
-              />
-            ))}
-          </Tbody>
-        </Table>
-
-        <div className="mt-4">
-          <Pager page={page} totalPages={totalPages} hrefFor={hrefFor} />
-        </div>
-      </Window>
-
+        <span>
+          Page {page} of {totalPages}
+        </span>
+        {page < totalPages ? (
+          <Link
+            className="neo-button neo-press neo-ghost"
+            href={hrefFor(page + 1)}
+          >
+            next
+          </Link>
+        ) : (
+          <span aria-disabled="true">next</span>
+        )}
+      </nav>
       {me && (
-        <div className="sticky bottom-4 z-20 ml-auto w-full sm:max-w-xs">
-          <Window title="YOUR RANK" bodyClassName="px-3 py-2">
-            <p className="font-pixel-lg text-lg leading-none text-foreground">
-              YOUR RANK #{me.rank} · {formatXp(me.totalXp)}
-            </p>
-          </Window>
-        </div>
+        <Card className="sticky bottom-4 z-20 ml-auto bg-(--neo-yellow) p-3 font-bold">
+          your rank #{me.rank} · {formatXp(me.totalXp)}
+        </Card>
       )}
     </div>
   );

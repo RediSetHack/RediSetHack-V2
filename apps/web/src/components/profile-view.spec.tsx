@@ -15,8 +15,20 @@ vi.mock("next/navigation", () => ({
 }));
 
 const characters: CharacterOption[] = [
-  { id: 1, name: "Kalayaan", slug: "kalayaan", description: "The coder", imageUrl: null },
-  { id: 2, name: "Ada", slug: "ada", description: "The first programmer", imageUrl: null },
+  {
+    id: 1,
+    name: "Kalayaan",
+    slug: "kalayaan",
+    description: "The coder",
+    imageUrl: null,
+  },
+  {
+    id: 2,
+    name: "Ada",
+    slug: "ada",
+    description: "The first programmer",
+    imageUrl: null,
+  },
 ];
 
 type ViewOverrides = Partial<Parameters<typeof ProfileView>[0]>;
@@ -44,16 +56,16 @@ const cases: ReadonlyArray<{
   expected: readonly string[];
 }> = [
   {
-    label: "the Profile windows",
+    label: "the profile sections",
     overrides: {},
     expected: [
-      "CHARACTER.EXE",
-      "STATS.EXE",
-      "LEARNING_STREAK.EXE",
-      "BADGES.EXE",
-      "CHANGE_CHARACTER.EXE",
-      "ACCOUNT.EXE",
-      "SHARED_PROFILE.EXE",
+      ">profile<",
+      "stats",
+      "learning streak",
+      "badges",
+      "change character",
+      "account",
+      "shared profile",
     ],
   },
   {
@@ -87,12 +99,12 @@ const cases: ReadonlyArray<{
   {
     label: "the Character radio-card grid",
     overrides: {},
-    expected: ['role="radiogroup"', 'type="radio"', "SAVE CHARACTER"],
+    expected: ['role="radiogroup"', 'type="radio"', "save character"],
   },
   {
     label: "the account details",
     overrides: {},
-    expected: ["jai@example.com", "MANAGE ACCOUNT", "SIGN OUT"],
+    expected: ["jai@example.com", "manage account", "sign out"],
   },
   {
     label: "the Badge empty state",
@@ -119,7 +131,32 @@ const cases: ReadonlyArray<{
   },
 ];
 
-describe("ProfileView (PAGES.md §14)", () => {
+describe("ProfileView", () => {
+  it("places account actions before all other sections", () => {
+    const view = renderView({ canApply: true });
+    expect(view).toContain('href="/contribute"');
+    const apply = view.indexOf(">apply to contribute<");
+    for (const action of ["manage account", "sign out"]) {
+      expect(view).toContain(action);
+      expect(view.indexOf(action)).toBeLessThan(apply);
+    }
+    for (const heading of [
+      "stats",
+      "learning streak",
+      "badges",
+      "change character",
+      "shared profile",
+      "initial competency baseline",
+      "recent learning activity",
+    ]) {
+      expect(view.indexOf(">" + heading + "<")).toBeGreaterThan(apply);
+    }
+  });
+  it("keeps sign out available if progress fails", () => {
+    expect(renderView({ profile: null, profileError: true })).toContain(
+      "sign out",
+    );
+  });
   it.each(cases)("shows $label", ({ overrides, expected }) => {
     const view = renderView(overrides);
     for (const text of expected) {

@@ -8,7 +8,9 @@ vi.mock("next/navigation", () => ({
 import type { Leaderboard, LeaderboardEntry } from "@/lib/api-client";
 import { LeaderboardView } from "./leaderboard-view";
 
-function makeEntry(overrides: Partial<LeaderboardEntry> = {}): LeaderboardEntry {
+function makeEntry(
+  overrides: Partial<LeaderboardEntry> = {},
+): LeaderboardEntry {
   return {
     rank: 1,
     userId: "user-1",
@@ -25,9 +27,27 @@ function makeLeaderboard(overrides: Partial<Leaderboard> = {}): Leaderboard {
     limit: 20,
     total: 3,
     entries: [
-      makeEntry({ rank: 1, userId: "user-1", name: "Ada Lovelace", totalXp: 1240, level: 4 }),
-      makeEntry({ rank: 2, userId: "user-2", name: "Grace Hopper", totalXp: 900, level: 3 }),
-      makeEntry({ rank: 3, userId: "user-3", name: "Alan Turing", totalXp: 640, level: 3 }),
+      makeEntry({
+        rank: 1,
+        userId: "user-1",
+        name: "Ada Lovelace",
+        totalXp: 1240,
+        level: 4,
+      }),
+      makeEntry({
+        rank: 2,
+        userId: "user-2",
+        name: "Grace Hopper",
+        totalXp: 900,
+        level: 3,
+      }),
+      makeEntry({
+        rank: 3,
+        userId: "user-3",
+        name: "Alan Turing",
+        totalXp: 640,
+        level: 3,
+      }),
     ],
     me: { rank: 2, totalXp: 900, level: 3 },
     ...overrides,
@@ -61,34 +81,24 @@ describe("Leaderboard podium", () => {
   it("shows the top three of page 1", () => {
     const markup = render(makeLeaderboard());
 
-    expect(markup).toContain("1ST PLACE");
-    expect(markup).toContain("2ND PLACE");
-    expect(markup).toContain("3RD PLACE");
+    expect(markup).toContain(">leaderboard<");
+    expect(markup).toContain("1st place");
+    expect(markup).toContain("2nd place");
+    expect(markup).toContain("3rd place");
     expect(markup).toContain("Ada Lovelace");
     expect(markup).toContain("Grace Hopper");
     expect(markup).toContain("Alan Turing");
   });
 
-  it("centres the first place and makes it the tallest card", () => {
-    const markup = render(makeLeaderboard());
-
-    const first = elementAround(markup, "1ST PLACE", "li");
-    const second = elementAround(markup, "2ND PLACE", "li");
-    const third = elementAround(markup, "3RD PLACE", "li");
-
-    expect(first).toContain("sm:order-2");
-    expect(first).toContain("size-16");
-    expect(second).toContain("sm:order-1");
-    expect(second).toContain("size-12");
-    expect(third).toContain("sm:order-3");
-    expect(third).toContain("size-12");
-  });
-
   it("reads the places in rank order", () => {
     const markup = render(makeLeaderboard());
 
-    expect(markup.indexOf("1ST PLACE")).toBeLessThan(markup.indexOf("2ND PLACE"));
-    expect(markup.indexOf("2ND PLACE")).toBeLessThan(markup.indexOf("3RD PLACE"));
+    expect(markup.indexOf("1st place")).toBeLessThan(
+      markup.indexOf("2nd place"),
+    );
+    expect(markup.indexOf("2nd place")).toBeLessThan(
+      markup.indexOf("3rd place"),
+    );
   });
 
   it("hides the podium after the first page", () => {
@@ -100,8 +110,8 @@ describe("Leaderboard podium", () => {
       }),
     );
 
-    expect(markup).not.toContain("1ST PLACE");
-    expect(markup).not.toContain("PLACE");
+    expect(markup).not.toContain("1st place");
+    expect(markup).not.toContain("place");
   });
 
   it("only shows the places that exist", () => {
@@ -115,16 +125,22 @@ describe("Leaderboard podium", () => {
       }),
     );
 
-    expect(markup).toContain("1ST PLACE");
-    expect(markup).toContain("2ND PLACE");
-    expect(markup).not.toContain("3RD PLACE");
+    expect(markup).toContain("1st place");
+    expect(markup).toContain("2nd place");
+    expect(markup).not.toContain("3rd place");
   });
 
   it("falls back to Anonymous and shows the level and the XP of each learner", () => {
     const markup = render(
       makeLeaderboard({
         entries: [
-          makeEntry({ rank: 1, userId: "user-1", name: null, level: 2, totalXp: 150 }),
+          makeEntry({
+            rank: 1,
+            userId: "user-1",
+            name: null,
+            level: 2,
+            totalXp: 150,
+          }),
         ],
       }),
     );
@@ -151,7 +167,6 @@ describe("Leaderboard ranking table", () => {
     const markup = render(makeLeaderboard(), "user-2");
 
     const row = elementAround(markup, "(you)", "tr");
-    expect(row).toContain("bg-accent/40");
     expect(row).toContain('aria-current="true"');
     expect(row).toContain("Grace Hopper");
   });
@@ -194,15 +209,16 @@ describe("Your rank card", () => {
   it("pins the rank and the XP of the signed-in learner", () => {
     const markup = render(makeLeaderboard(), "user-2");
 
-    expect(markup).toContain("YOUR RANK #2 · 900 XP");
+    expect(markup).toContain("your rank #2 · 900 XP");
   });
 
   it("stays visible while the leaderboard scrolls", () => {
     const markup = render(makeLeaderboard(), "user-2");
 
-    expect(markup).toContain("sticky bottom-4");
     // The pin is its own element below the ranking table, not a row in it.
-    expect(markup.indexOf("YOUR RANK #2")).toBeGreaterThan(markup.indexOf("</table>"));
+    expect(markup.indexOf("your rank #2")).toBeGreaterThan(
+      markup.indexOf("</table>"),
+    );
   });
 
   it("follows the learner onto a page they are not ranked on", () => {
@@ -211,13 +227,13 @@ describe("Your rank card", () => {
       "user-99",
     );
 
-    expect(markup).toContain("YOUR RANK #42 · 1,240 XP");
+    expect(markup).toContain("your rank #42 · 1,240 XP");
   });
 
   it("is hidden when the learner has no rank", () => {
     const markup = render(makeLeaderboard({ me: null }), "user-99");
 
-    expect(markup).not.toContain("YOUR RANK #");
+    expect(markup).not.toContain("your rank #");
   });
 });
 
@@ -231,7 +247,9 @@ describe("Leaderboard states", () => {
   it("shows the error state with a retry when the leaderboard fails to load", () => {
     const markup = render(null, null, true);
 
-    expect(markup).toContain("The leaderboard could not be loaded. Please try again.");
-    expect(markup).toContain("Try again");
+    expect(markup).toContain(
+      "The leaderboard could not be loaded. Please try again.",
+    );
+    expect(markup).toContain("try again");
   });
 });

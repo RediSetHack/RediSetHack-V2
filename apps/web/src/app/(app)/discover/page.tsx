@@ -3,7 +3,15 @@ import Link from "next/link";
 
 import { getDiscover } from "@/lib/api-client";
 import { COMPETENCIES, type DiscoveryItem } from "@repo/contracts";
-import { StatusChip, Window, XPChip, Y2kButton } from "@/components/y2k";
+import {
+  Alert,
+  Card,
+  Input,
+  Select,
+  Tag,
+  XPPill,
+  Button,
+} from "@/components/neo";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 const DEFAULT_LIMIT = 25;
@@ -21,16 +29,11 @@ type FilterParams = Readonly<{
 }>;
 
 function parseFilters(searchParams: SearchParams): FilterParams {
-  const q =
-    typeof searchParams.q === "string" ? searchParams.q : "";
+  const q = typeof searchParams.q === "string" ? searchParams.q : "";
   const competency =
-    typeof searchParams.competency === "string"
-      ? searchParams.competency
-      : "";
+    typeof searchParams.competency === "string" ? searchParams.competency : "";
   const difficulty =
-    typeof searchParams.difficulty === "string"
-      ? searchParams.difficulty
-      : "";
+    typeof searchParams.difficulty === "string" ? searchParams.difficulty : "";
   return { q, competency, difficulty };
 }
 
@@ -44,14 +47,17 @@ function statusLabel(status: DiscoveryItem["status"]): string {
 
 function RegionCard({ item }: Readonly<{ item: DiscoveryItem }>) {
   return (
-    <li key={item.id} className="border-2 border-border bg-window-body p-4 shadow-[3px_3px_0_var(--border)]">
-      <Link href={`/map/${item.id}`} className="block">
-        <p className="font-pixel text-[10px] leading-relaxed">{item.title}</p>
+    <li>
+      <Link
+        href={`/map/${item.id}`}
+        className="block neo-card neo-press h-full p-4"
+      >
+        <p className="text-lg font-bold">{item.title}</p>
         {item.description && (
-          <p className="mt-1 font-body text-sm font-bold text-muted-foreground">{item.description}</p>
+          <p className="mt-1 text-sm text-(--neo-muted)">{item.description}</p>
         )}
         {item.storyIntro && (
-          <p className="mt-2 font-body text-sm font-bold">Novel · {item.storyIntro}</p>
+          <p className="mt-2 text-sm font-bold">Novel · {item.storyIntro}</p>
         )}
       </Link>
     </li>
@@ -60,28 +66,26 @@ function RegionCard({ item }: Readonly<{ item: DiscoveryItem }>) {
 
 function ZoneCard({ item }: Readonly<{ item: DiscoveryItem }>) {
   const href =
-    item.regionId != null
-      ? `/map/${item.regionId}/${item.id}`
-      : undefined;
+    item.regionId != null ? `/map/${item.regionId}/${item.id}` : undefined;
   const content = (
     <>
-      <p className="font-pixel text-[10px] leading-relaxed">{item.title}</p>
+      <p className="text-lg font-bold">{item.title}</p>
       {item.description && (
-        <p className="mt-1 font-body text-sm font-bold text-muted-foreground">{item.description}</p>
+        <p className="mt-1 text-sm text-(--neo-muted)">{item.description}</p>
       )}
       {item.regionName && (
-        <p className="mt-1 font-body text-xs font-bold text-muted-foreground">In {item.regionName}</p>
+        <p className="mt-1 text-sm text-(--neo-muted)">In {item.regionName}</p>
       )}
     </>
   );
   return (
-    <li key={item.id} className="border-2 border-border bg-window-body p-4 shadow-[3px_3px_0_var(--border)]">
+    <li>
       {href ? (
-        <Link href={href} className="block">
+        <Link href={href} className="block neo-card neo-press h-full p-4">
           {content}
         </Link>
       ) : (
-        content
+        <Card flat>{content}</Card>
       )}
     </li>
   );
@@ -95,30 +99,28 @@ function StageCard({ item }: Readonly<{ item: DiscoveryItem }>) {
       ? `/map/${item.regionId}/${item.zoneId}/${item.id}`
       : undefined;
 
-  let chipStatus: "locked" | "completed" | "unlocked";
-  if (locked) chipStatus = "locked";
-  else if (item.status === "completed") chipStatus = "completed";
-  else chipStatus = "unlocked";
-
   const body = (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-pixel text-[10px] leading-relaxed">{item.title}</p>
-        <StatusChip status={chipStatus} label={statusLabel(item.status)} />
+        <p className="text-lg font-bold">{item.title}</p>
+        <Tag>{statusLabel(item.status)}</Tag>
       </div>
       <div className="mt-2 flex items-center gap-2">
-        <XPChip xp={item.xpReward ?? 0} />
+        <XPPill xp={item.xpReward ?? 0} />
         {item.difficulty && (
-          <span className="font-body text-xs font-bold text-muted-foreground">{item.difficulty}</span>
+          <span className="text-sm text-(--neo-muted)">{item.difficulty}</span>
         )}
       </div>
       {competencies.length > 0 && (
-        <p className="mt-1 font-body text-xs font-bold text-muted-foreground truncate" title={competencies.map((c) => c.title).join(", ")}>
+        <p
+          className="mt-1 text-sm text-(--neo-muted) truncate"
+          title={competencies.map((c) => c.title).join(", ")}
+        >
           {competencies.map((c) => c.title).join(", ")}
         </p>
       )}
       {locked && item.lockReason && (
-        <p className="mt-2 font-body text-sm font-bold text-muted-foreground">{item.lockReason}</p>
+        <p className="mt-2 text-sm text-(--neo-muted)">{item.lockReason}</p>
       )}
     </>
   );
@@ -127,7 +129,7 @@ function StageCard({ item }: Readonly<{ item: DiscoveryItem }>) {
     return (
       <li
         key={item.id}
-        className="border-2 border-border bg-window-body p-4 opacity-70 shadow-[3px_3px_0_var(--border)]"
+        className="neo-card neo-flat p-3"
         aria-label={`${item.title}, locked, worth ${item.xpReward ?? 0} XP`}
       >
         {body}
@@ -136,13 +138,17 @@ function StageCard({ item }: Readonly<{ item: DiscoveryItem }>) {
   }
 
   return (
-    <li key={item.id} className="border-2 border-border bg-window-body p-4 shadow-[3px_3px_0_var(--border)]">
+    <li>
       {href ? (
-        <Link href={href} className="block" aria-label={`${item.title}, ${statusLabel(item.status)}, worth ${item.xpReward ?? 0} XP`}>
+        <Link
+          href={href}
+          className="block neo-card neo-press h-full p-4"
+          aria-label={`${item.title}, ${statusLabel(item.status)}, worth ${item.xpReward ?? 0} XP`}
+        >
           {body}
         </Link>
       ) : (
-        body
+        <Card flat>{body}</Card>
       )}
     </li>
   );
@@ -179,36 +185,32 @@ export default async function DiscoverPage({
   const relevantCompetencies = COMPETENCIES;
 
   return (
-    <div className="mx-auto w-full max-w-5xl p-6 sm:p-10 space-y-6">
-      <Window title="DISCOVER.EXE">
-        <p className="font-body text-sm font-bold text-muted-foreground">
+    <div className="neo-page wrap-anywhere mx-auto w-full max-w-5xl p-4 sm:p-10 space-y-6">
+      <header>
+        <h1 className="text-4xl sm:text-5xl">discover</h1>
+        <p className="text-sm text-(--neo-muted)">
           Browse approved learning content by interest and difficulty.
         </p>
-      </Window>
+      </header>
 
-      <Window title="Filter">
-        <form className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="flex-1">
-            <label htmlFor="discover-search" className="block font-body text-[11px] font-semibold tracking-wide text-muted-foreground uppercase mb-1">
-              Search
-            </label>
-            <input
+      <Card className="bg-(--neo-lavender) p-4 sm:p-6">
+        <form className="flex flex-col gap-3 lg:flex-row lg:items-end">
+          <div className="min-w-0 flex-1">
+            <Input
+              label="search"
               id="discover-search"
               name="q"
               defaultValue={filters.q}
-              className="w-full border-2 border-border bg-white px-2.5 py-1.5 font-body text-[13px] font-bold text-foreground shadow-[2px_2px_0_var(--border)] outline-none"
+
               placeholder="Search titles…"
             />
           </div>
-          <div className="flex-1">
-            <label htmlFor="discover-competency" className="block font-body text-[11px] font-semibold tracking-wide text-muted-foreground uppercase mb-1">
-              Interest / competency
-            </label>
-            <select
+          <div className="min-w-0 flex-1">
+            <Select
+              label="interest / competency"
               id="discover-competency"
               name="competency"
               defaultValue={filters.competency}
-              className="w-full border-2 border-border bg-white px-2.5 py-1.5 font-body text-[13px] font-bold text-foreground shadow-[2px_2px_0_var(--border)] outline-none appearance-none"
             >
               <option value="">Any</option>
               {relevantCompetencies.map((competency) => (
@@ -216,93 +218,94 @@ export default async function DiscoverPage({
                   {competency.title}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
-          <div className="flex-1">
-            <label htmlFor="discover-difficulty" className="block font-body text-[11px] font-semibold tracking-wide text-muted-foreground uppercase mb-1">
-              Difficulty
-            </label>
-            <select
+          <div className="min-w-0 flex-1">
+            <Select
+              label="difficulty"
               id="discover-difficulty"
               name="difficulty"
               defaultValue={filters.difficulty}
-              className="w-full border-2 border-border bg-white px-2.5 py-1.5 font-body text-[13px] font-bold text-foreground shadow-[2px_2px_0_var(--border)] outline-none appearance-none"
             >
               <option value="">Any</option>
               <option value="beginner">Beginner</option>
               <option value="intermediate">Intermediate</option>
               <option value="advanced">Advanced</option>
-            </select>
+            </Select>
           </div>
           <div className="flex items-end gap-2">
-            <Y2kButton type="submit">UPDATE</Y2kButton>
+            <Button type="submit">update</Button>
             {hasActiveFilters && (
-              <Link href="?" className="inline-flex items-center justify-center gap-2 border-2 border-border px-4 py-2 font-pixel text-[9px] leading-relaxed text-foreground shadow-[3px_3px_0_var(--border)] bg-window-body">
-                CLEAR
+              <Link href="?" className="neo-button neo-press neo-ghost">
+                clear
               </Link>
             )}
           </div>
         </form>
-      </Window>
+      </Card>
 
       {error && (
-        <Window title="Error">
-          <p role="alert" className="font-body text-sm font-bold text-btn-danger">
-            The catalog could not be loaded. Please try again.
-          </p>
-        </Window>
+        <Alert>The catalog could not be loaded. Please try again.</Alert>
       )}
 
       {!error && items.length === 0 && (
-        <Window title="Empty">
-          <p className="font-body text-sm font-bold text-muted-foreground">
+        <Card flat>
+          <p className="text-sm text-(--neo-muted)">
             {hasActiveFilters
               ? "No content matches your current filters."
               : "No approved content available yet — check back soon."}
             {hasActiveFilters && (
-              <Link href="?" className="ml-2 underline">Clear filters</Link>
+              <Link href="?" className="ml-2 underline">
+                Clear filters
+              </Link>
             )}
           </p>
-        </Window>
+        </Card>
       )}
 
       {!error && items.length > 0 && (
         <>
           {novels.length > 0 && (
-            <Window title="Novels">
-              <ul className="flex flex-col gap-2">
+            <section className="space-y-3">
+              <h2 className="text-2xl">novels</h2>
+              <ul className="neo-stagger grid gap-4 sm:grid-cols-2">
                 {novels.map((item) => (
                   <RegionCard key={item.id} item={item} />
                 ))}
               </ul>
-            </Window>
+            </section>
           )}
           {regions.length > novels.length && (
-            <Window title="Regions">
-              <ul className="flex flex-col gap-2">
-                {regions.filter((item) => item.storyIntro === null).map((item) => (
-                  <RegionCard key={item.id} item={item} />
-                ))}
+            <section className="space-y-3">
+              <h2 className="text-2xl">regions</h2>
+              <ul className="neo-stagger grid gap-4 sm:grid-cols-2">
+                {regions
+                  .filter((item) => item.storyIntro === null)
+                  .map((item) => (
+                    <RegionCard key={item.id} item={item} />
+                  ))}
               </ul>
-            </Window>
+            </section>
           )}
           {zones.length > 0 && (
-            <Window title="Chapters">
-              <ul className="flex flex-col gap-2">
+            <section className="space-y-3">
+              <h2 className="text-2xl">chapters</h2>
+              <ul className="neo-stagger grid gap-4 sm:grid-cols-2">
                 {zones.map((item) => (
                   <ZoneCard key={item.id} item={item} />
                 ))}
               </ul>
-            </Window>
+            </section>
           )}
           {stages.length > 0 && (
-            <Window title="Activities">
-              <ul className="flex flex-col gap-2">
+            <section className="space-y-3">
+              <h2 className="text-2xl">activities</h2>
+              <ul className="neo-stagger grid gap-4 sm:grid-cols-2">
                 {stages.map((item) => (
                   <StageCard key={item.id} item={item} />
                 ))}
               </ul>
-            </Window>
+            </section>
           )}
         </>
       )}

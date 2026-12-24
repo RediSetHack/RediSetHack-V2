@@ -7,15 +7,15 @@ vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({ getToken: vi.fn().mockResolvedValue("tok") }),
 }));
 
-describe("ProfileSharing (PAGES.md §14 Shared Profile)", () => {
-  it("keeps sharing off by default and offers the SHARE action", () => {
+describe("ProfileSharing", () => {
+  it("keeps sharing off by default and offers the share action", () => {
     const html = renderToStaticMarkup(
       <ProfileSharing initialShareId={null} apiUrl="http://localhost:3001" />,
     );
 
-    expect(html).toContain("SHARE");
+    expect(html).toContain("share</button>");
     expect(html).toContain("Your profile is private.");
-    expect(html).not.toContain("REVOKE");
+    expect(html).not.toContain("revoke</button>");
     expect(html).not.toContain("/shared/");
   });
 
@@ -27,9 +27,11 @@ describe("ProfileSharing (PAGES.md §14 Shared Profile)", () => {
       />,
     );
 
-    expect(html).toContain("REVOKE");
+    expect(html).toContain("revoke</button>");
     expect(html).toContain("Your profile is shared.");
-    expect(html).toContain("href=\"/shared/11111111-2222-3333-4444-555555555555\"");
-    expect(html).toContain("COPY LINK");
+    expect(html).toContain(
+      'href="/shared/11111111-2222-3333-4444-555555555555"',
+    );
+    expect(html).toContain("copy link");
   });
 });
