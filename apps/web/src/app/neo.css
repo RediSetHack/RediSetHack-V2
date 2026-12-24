@@ -1,0 +1,321 @@
+:root {
+  --neo-page: #fafadf;
+  --neo-surface: #fff;
+  --neo-ink: #111;
+  --neo-muted: #555;
+  --neo-coral: #e8635a;
+  --neo-purple: #7b6cf6;
+  --neo-teal: #4ecdc4;
+  --neo-yellow: #ffe566;
+  --neo-pink: #f9a8b8;
+  --neo-lavender: #c4b5fd;
+  --neo-border: 2px solid var(--neo-ink);
+  --neo-radius-sm: 6px;
+  --neo-radius-md: 10px;
+  --neo-radius-lg: 14px;
+  --neo-pill: 999px;
+  --neo-shadow-sm: 3px 3px 0 var(--neo-ink);
+  --neo-shadow-md: 4px 4px 0 var(--neo-ink);
+  --neo-shadow-lg: 6px 6px 0 var(--neo-ink);
+  --neo-shadow-sm-hover: 1px 1px 0 var(--neo-ink);
+  --neo-shadow-md-hover: 2px 2px 0 var(--neo-ink);
+  --neo-shadow-lg-hover: var(--neo-shadow-md);
+  --neo-xs: 8px;
+  --neo-sm: 16px;
+  --neo-md: 24px;
+  --neo-lg: 40px;
+  --neo-xl: 64px;
+  --neo-xxl: 96px;
+}
+@layer components {
+  :is(
+    .neo-page,
+    .neo-card,
+    .neo-button,
+    .neo-field,
+    .neo-choice,
+    .neo-tag,
+    .neo-icon,
+    .neo-avatar,
+    .neo-table,
+    .neo-alert,
+    .neo-toast,
+    .neo-crumbs
+  ) {
+    font-family: var(--font-dm-sans), sans-serif;
+    color: var(--neo-ink);
+  }
+  .neo-page {
+    background: var(--neo-page);
+  }
+  :is(.neo-page, .neo-card) :is(h1, h2, h3, h4, h5, h6),
+  .neo-heading {
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    text-transform: lowercase;
+  }
+  :is(
+    .neo-card,
+    .neo-button,
+    .neo-control,
+    .neo-choice,
+    .neo-tag,
+    .neo-icon,
+    .neo-avatar,
+    .neo-table,
+    .neo-alert,
+    .neo-toast,
+    .neo-progress
+  ) {
+    border: var(--neo-border);
+    border-radius: var(--neo-radius-md);
+    background: var(--neo-surface);
+  }
+  .neo-card {
+    padding: var(--neo-md);
+    box-shadow: var(--neo-shadow-md);
+  }
+  .neo-flat {
+    box-shadow: none;
+  }
+  .neo-press {
+    cursor: pointer;
+    box-shadow: var(--neo-shadow-md);
+  }
+  .neo-press:is(:focus-visible, :has(:focus-visible)) {
+    outline: 3px solid var(--neo-ink);
+    outline-offset: 5px;
+  }
+  .neo-press:is(:disabled, :has(:disabled)) {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .neo-button,
+  .neo-choice,
+  .neo-tag,
+  .neo-icon,
+  .neo-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--neo-xs);
+    font-weight: 700;
+    padding: var(--neo-xs) var(--neo-sm);
+  }
+  .neo-button {
+    min-height: 44px;
+  }
+  .neo-primary,
+  .neo-pill {
+    background: var(--neo-coral);
+  }
+  .neo-pill,
+  .neo-tag,
+  .neo-icon,
+  .neo-avatar,
+  .neo-progress {
+    border-radius: var(--neo-pill);
+  }
+  .neo-ghost {
+    background: transparent;
+  }
+  .neo-ghost:where(:not(:disabled)):hover {
+    background: var(--neo-page);
+  }
+  .neo-danger {
+    color: var(--neo-pink);
+    background: var(--neo-ink);
+  }
+  .neo-field {
+    display: grid;
+    gap: var(--neo-xs);
+    font-weight: 700;
+  }
+  .neo-control {
+    width: 100%;
+    min-width: 0;
+    padding: var(--neo-xs);
+    border-radius: var(--neo-radius-sm);
+    font-weight: 400;
+    cursor: auto;
+    box-shadow: var(--neo-shadow-sm);
+  }
+  .neo-choice input {
+    accent-color: var(--neo-ink);
+    width: 1.2em;
+    height: 1.2em;
+    cursor: inherit;
+  }
+  .neo-choice:has(input:focus-visible) input:focus-visible {
+    outline: none;
+  }
+  .neo-choice:has(:checked) {
+    background: var(--neo-teal);
+  }
+  .neo-tag,
+  .neo-avatar,
+  .neo-icon {
+    box-shadow: var(--neo-shadow-sm);
+  }
+  .neo-tag {
+    background: var(--neo-yellow);
+    font-size: 0.85rem;
+    padding: 4px var(--neo-xs);
+  }
+  .neo-xp {
+    background: var(--neo-teal);
+  }
+  .neo-icon,
+  .neo-avatar {
+    padding: 0;
+    width: var(--neo-lg);
+    height: var(--neo-lg);
+    background: var(--neo-lavender);
+  }
+  .neo-avatar {
+    position: relative;
+    overflow: hidden;
+  }
+  .neo-avatar img {
+    position: absolute;
+    inset: 0;
+  }
+  .neo-progress {
+    width: 100%;
+    overflow: hidden;
+    appearance: none;
+  }
+  .neo-progress::-webkit-progress-bar {
+    background: var(--neo-surface);
+  }
+  .neo-progress::-webkit-progress-value {
+    background: var(--neo-teal);
+  }
+  .neo-progress::-moz-progress-bar {
+    background: var(--neo-teal);
+  }
+  .neo-table {
+    overflow: auto;
+  }
+  .neo-table :is(th, td) {
+    padding: var(--neo-xs) var(--neo-sm);
+    text-align: start;
+  }
+  .neo-table th {
+    background: var(--neo-lavender);
+  }
+  .neo-table tbody tr {
+    border-top: var(--neo-border);
+  }
+  .neo-alert,
+  .neo-toast {
+    padding: var(--neo-sm);
+    background: var(--neo-pink);
+  }
+  .neo-toast,
+  .neo-dialog > header,
+  .neo-dialog > footer,
+  .neo-crumbs,
+  .neo-crumbs li {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--neo-sm);
+  }
+  .neo-toast,
+  .neo-dialog > header {
+    justify-content: space-between;
+  }
+  .neo-toast {
+    background: var(--neo-yellow);
+    box-shadow: var(--neo-shadow-md);
+  }
+  .neo-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    z-index: 50;
+    width: min(90vw, 28rem);
+    height: fit-content;
+    max-height: 90dvh;
+    overflow: auto;
+    border-radius: var(--neo-radius-lg);
+    box-shadow: var(--neo-shadow-lg);
+  }
+  .neo-dialog > header {
+    margin-bottom: var(--neo-sm);
+    font-size: 1.5rem;
+  }
+  .neo-dialog > footer {
+    justify-content: flex-end;
+    margin-top: var(--neo-md);
+  }
+  .neo-star,
+  .neo-blob {
+    pointer-events: none;
+    fill: var(--neo-yellow);
+    stroke: var(--neo-ink);
+    stroke-width: 2;
+  }
+  .neo-blob {
+    fill: var(--neo-pink);
+  }
+}
+@keyframes neo-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes neo-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .neo-press {
+    transition:
+      transform 0.12s ease-out,
+      box-shadow 0.12s ease-out;
+  }
+  .neo-press:where(:not(:disabled, :has(:disabled))):hover {
+    transform: translate(2px, 2px);
+    box-shadow: var(--neo-shadow-md-hover);
+  }
+  .neo-control:where(:enabled):hover {
+    box-shadow: var(--neo-shadow-sm-hover);
+  }
+  .neo-press:where(:not(:disabled, :has(:disabled))):active {
+    transform: translate(4px, 4px);
+    box-shadow: none;
+  }
+  .neo-control:where(:enabled):active {
+    transform: translate(3px, 3px);
+  }
+  .neo-star,
+  .neo-spin {
+    animation: neo-spin 24s linear infinite;
+  }
+  .neo-dialog,
+  .neo-toast {
+    animation: neo-enter 0.18s ease-out;
+  }
+  @supports (animation-timeline: view()) {
+    .neo-reveal,
+    .neo-stagger > * {
+      animation: neo-enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 25%;
+    }
+    .neo-stagger > :nth-child(2) {
+      animation-range: entry 10% cover 30%;
+    }
+    .neo-stagger > :nth-child(3) {
+      animation-range: entry 20% cover 35%;
+    }
+    .neo-stagger > :nth-child(n + 4) {
+      animation-range: entry 30% cover 40%;
+    }
+  }
+}
