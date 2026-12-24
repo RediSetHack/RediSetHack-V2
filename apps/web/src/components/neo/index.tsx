@@ -1,8 +1,10 @@
 import { Button } from "./button";
-export { Button };
 import type { ComponentProps, ReactNode } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { AvatarImage } from "../avatar-image";
+
+export { Button };
 export { Dialog, ConfirmDialog } from "./dialog";
 
 export function Card({
@@ -84,13 +86,9 @@ export function IconBox({ className, ...props }: ComponentProps<"span">) {
 }
 export function Avatar({ name, src }: { name: string; src?: string }) {
   return (
-    <span
-      role="img"
-      aria-label={name}
-      className="neo-avatar"
-      style={src ? { backgroundImage: `url("${src}")` } : undefined}
-    >
-      {!src && name.trim().slice(0, 1).toUpperCase()}
+    <span role="img" aria-label={name} className="neo-avatar">
+      {name.trim().slice(0, 1).toUpperCase()}
+      {src && <AvatarImage src={src} />}
     </span>
   );
 }

@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   Button,
+  Avatar,
   Input,
   Textarea,
   Select,
@@ -110,4 +111,20 @@ it.each(["cancel", "confirm"])("handles %s independently", async (action) => {
   act(() => button.click());
   expect(confirm).toHaveBeenCalledTimes(action === "confirm" ? 1 : 0);
   expect(change).toHaveBeenCalledWith(false);
+});
+
+it("shows the initial when an avatar fails and retries a new source", async () => {
+  await render(<Avatar name=" Ada" src="/missing.png" />);
+  const image = document.querySelector("img")!;
+  expect(image.getAttribute("src")).toBe("/missing.png");
+  act(() => {
+    image.dispatchEvent(new Event("error"));
+  });
+  expect(document.querySelector("img:not([hidden])")).toBeNull();
+  expect(document.body.textContent).toBe("A");
+
+  await render(<Avatar name=" Ada" src="/ada.png" />);
+  expect(document.querySelector("img:not([hidden])")?.getAttribute("src")).toBe(
+    "/ada.png",
+  );
 });
