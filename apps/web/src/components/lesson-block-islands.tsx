@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Y2kAlert } from "@/components/y2k-dialog";
+import { Button, Dialog } from "@/components/neo";
 
 /**
  * The Lesson renderer stays a Server Component (Shiki highlighting happens
  * there and arrives as `html`). Only the pieces that need the browser live
- * here: the COPY button, the image error fallback, and the unsupported-block
+ * here: the copy button, the image error fallback, and the unsupported-block
  * dialog.
  */
 
@@ -14,9 +14,10 @@ export function CopyButton({ content }: Readonly<{ content: string }>) {
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
   return (
-    <button
+    <Button
       type="button"
-      className="border-2 border-border bg-title-bar px-2 py-1 font-pixel text-[8px] leading-relaxed shadow-[2px_2px_0_var(--border)]"
+      variant="ghost"
+      aria-live="polite"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(content);
@@ -27,8 +28,8 @@ export function CopyButton({ content }: Readonly<{ content: string }>) {
         }
       }}
     >
-      {failed ? "COPY FAILED" : copied ? "COPIED" : "COPY"}
-    </button>
+      {failed ? "copy failed" : copied ? "copied" : "copy"}
+    </Button>
   );
 }
 
@@ -42,7 +43,7 @@ export function ImageWithFallback({
       <div
         role="img"
         aria-label={alt}
-        className="y2k-checker flex h-40 items-center justify-center border-2 border-border font-body text-[11px] font-semibold uppercase text-muted-foreground"
+        className="neo-card neo-flat text-center"
       >
         {alt || "Image unavailable"}
       </div>
@@ -53,7 +54,7 @@ export function ImageWithFallback({
     <img
       src={url}
       alt={alt}
-      className="h-auto max-w-full border-2 border-border"
+      className="mx-auto h-auto max-w-full rounded-(--neo-radius-md)"
       ref={(el) => {
         // A cached or already-failed image can finish (or fail) before React
         // hydrates, so `onError` never fires — check the settled state on mount.
@@ -67,8 +68,8 @@ export function ImageWithFallback({
 export function UnsupportedBlockDialog() {
   const [open, setOpen] = useState(true);
   return (
-    <Y2kAlert open={open} onOpenChange={setOpen} title="UNSUPPORTED" icon="info">
+    <Dialog open={open} onOpenChange={setOpen} title="unsupported">
       This content type isn&apos;t supported yet.
-    </Y2kAlert>
+    </Dialog>
   );
 }

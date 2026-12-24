@@ -1,8 +1,11 @@
 import { codeToHtml } from "shiki";
 import Link from "next/link";
 import type { RenderableBlock } from "@/lib/lesson-blocks";
-import { Window, Y2kButton } from "@/components/y2k";
-import { CopyButton, ImageWithFallback } from "@/components/lesson-block-islands";
+import { Card } from "@/components/neo";
+import {
+  CopyButton,
+  ImageWithFallback,
+} from "@/components/lesson-block-islands";
 
 async function highlight(code: string, language: string): Promise<string> {
   try {
@@ -26,23 +29,25 @@ async function highlight(code: string, language: string): Promise<string> {
 async function codeBlock(
   language: string,
   content: string,
-  { title, copyable = false }: Readonly<{ title?: string; copyable?: boolean }> = {},
+  {
+    title,
+    copyable = false,
+  }: Readonly<{ title?: string; copyable?: boolean }> = {},
 ) {
   const html = await highlight(content, language);
   return (
-    <Window
-      title={title ?? (language || "code")}
-      actions={copyable ? <CopyButton content={content} /> : null}
-      controls={false}
-    >
-      <figure className="overflow-x-auto border-2 border-border bg-white [&_pre]:m-0 [&_pre]:overflow-x-auto [&_pre]:p-3 [&_pre]:text-sm">
-        <figcaption className="sr-only">Code block, {language}</figcaption>
+    <Card flat className="min-w-0 p-3">
+      <figure className="[&_pre]:overflow-x-auto [&_pre]:p-3 [&_pre]:text-base">
+        <figcaption className="flex flex-wrap items-center justify-between gap-2 font-bold">
+          <span>{title ?? (language || "code")}</span>
+          {copyable && <CopyButton content={content} />}
+        </figcaption>
         {/* Shiki's own output is the highlighted markup, with token text escaped.
           The content is still untrusted: learners see admin-authored Lessons,
           but the admin review queue renders contributor drafts here too. */}
         <div dangerouslySetInnerHTML={{ __html: html }} />
       </figure>
-    </Window>
+    </Card>
   );
 }
 
@@ -58,43 +63,43 @@ async function exerciseBlock(
       : `/codelab?activity=${activityId}`;
 
   return (
-    <Window title="EXERCISE">
+    <Card flat className="bg-(--neo-page) p-3 sm:p-5">
+      <h2 className="mb-3 text-xl">exercise</h2>
       <div className="flex flex-col gap-3">
-        <p className="font-body text-sm font-bold text-foreground">{prompt}</p>
-        {await codeBlock(language, starterCode, { title: "STARTER CODE" })}
-        <Link href={codelabHref}>
-          <Y2kButton>OPEN IN CODELAB</Y2kButton>
+        <p>{prompt}</p>
+        {await codeBlock(language, starterCode, { title: "starter code" })}
+        <Link
+          className="neo-button neo-primary neo-press self-start"
+          href={codelabHref}
+        >
+          open in codelab
         </Link>
       </div>
-    </Window>
+    </Card>
   );
 }
 
 function textBlock(content: string) {
-  return (
-    <Window title="TEXT">
-      <p className="whitespace-pre-wrap font-body text-sm font-bold leading-relaxed text-foreground">{content}</p>
-    </Window>
-  );
+  return <p className="whitespace-pre-wrap">{content}</p>;
 }
 
 function imageBlock(url: string, alt: string, caption?: string) {
   return (
-    <Window title="IMAGE">
-      <figure className="space-y-2">
-        <ImageWithFallback url={url} alt={alt} />
-        {caption ? (
-          <figcaption className="font-body text-sm font-bold text-muted-foreground">
-            {caption}
-          </figcaption>
-        ) : null}
-      </figure>
-    </Window>
+    <figure className="space-y-2">
+      <ImageWithFallback url={url} alt={alt} />
+      {caption ? (
+        <figcaption className="text-base text-(--neo-muted)">
+          {caption}
+        </figcaption>
+      ) : null}
+    </figure>
   );
 }
 
 /** True when any block is one the renderer can't draw yet — drives the single unsupported-content dialog. */
-export function hasUnsupportedBlock(blocks: readonly RenderableBlock[]): boolean {
+export function hasUnsupportedBlock(
+  blocks: readonly RenderableBlock[],
+): boolean {
   return blocks.some((block) => block.kind === "unsupported");
 }
 
@@ -123,4 +128,3 @@ export async function renderLessonBlock(block: RenderableBlock) {
       return null;
   }
 }
-

@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@clerk/nextjs", () => ({ useAuth: () => ({ getToken: vi.fn() }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("@/components/y2k-dialog", () => ({
-  Y2kDialog: ({ actions }: { actions: ReactNode }) => <div>{actions}</div>,
+vi.mock("@/components/neo/dialog", () => ({
+  Dialog: ({ actions }: { actions: ReactNode }) => <div>{actions}</div>,
 }));
 
 import { StageCompletion, CompletionDialogBody } from "./stage-completion";
@@ -27,21 +27,21 @@ function makeResult(overrides: Partial<CompletionResult> = {}): CompletionResult
 describe("Stage completion navigation", () => {
   it("links to the successor when the Zone has another Stage", () => {
     const markup = renderToStaticMarkup(<StageCompletion stageId={1} apiUrl="http://api.test" completed={false} zonePath="/map/1/2" nextStagePath="/map/1/2/3" />);
-    expect(markup).toMatch(/href="\/map\/1\/2\/3"[^>]*>NEXT STAGE<\/a>/);
+    expect(markup).toMatch(/href="\/map\/1\/2\/3"[^>]*>next stage<\/a>/);
     expect(markup).toContain('href="/map/1/2"');
   });
 
   it("offers only the Zone link at the end", () => {
     const markup = renderToStaticMarkup(<StageCompletion stageId={1} apiUrl="http://api.test" completed={false} zonePath="/map/1/2" />);
-    expect(markup).not.toContain("NEXT STAGE");
-    expect(markup).toContain("BACK TO ZONE");
+    expect(markup).not.toContain("next stage");
+    expect(markup).toContain("back to zone");
   });
 
-  it("shows the no-XP notice and a disabled COMPLETED button for a completed Stage", () => {
+  it("shows the no-XP notice and a disabled completed button for a completed Stage", () => {
     const markup = renderToStaticMarkup(<StageCompletion stageId={1} apiUrl="http://api.test" completed={true} zonePath="/map/1/2" />);
     expect(markup).toContain("Already completed — reading it again awards no XP.");
-    expect(markup).not.toContain("MARK AS COMPLETE");
-    expect(markup).toMatch(/<button[^>]*disabled[^>]*>COMPLETED<\/button>/);
+    expect(markup).not.toContain("mark as complete");
+    expect(markup).toMatch(/<button[^>]*disabled[^>]*>completed<\/button>/);
   });
 });
 
@@ -74,7 +74,7 @@ describe("Stage completion dialog content", () => {
   it("notes when the Zone is cleared with no successor", () => {
     const markup = renderToStaticMarkup(<CompletionDialogBody result={makeResult()} />);
     expect(markup).toContain("Zone cleared — all Stages completed!");
-    expect(markup).not.toContain("NEXT STAGE");
+    expect(markup).not.toContain("next stage");
   });
 
   it("celebrates a level-up and lists earned Badges", () => {

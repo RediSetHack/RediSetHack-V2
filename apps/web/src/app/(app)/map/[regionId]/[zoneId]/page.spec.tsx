@@ -14,24 +14,24 @@ describe("zone stages page", () => {
     });
   });
 
-  it("shows ZONE CLEARED only when every Stage in the Zone is completed", async () => {
+  it("shows zone cleared only when every Stage in the Zone is completed", async () => {
     const markup = renderToStaticMarkup(await ZoneStagesPage(params));
-    expect(markup).toContain("ZONE CLEARED");
+    expect(markup).toContain("zone cleared");
   });
 
-  it("hides ZONE CLEARED while any Stage is still unlocked", async () => {
+  it("hides zone cleared while any Stage is still unlocked", async () => {
     mockGetStages.mockResolvedValue([
       makeStage(1, "completed", 1),
       makeStage(2, "available", 1),
     ]);
     const markup = renderToStaticMarkup(await ZoneStagesPage(params));
-    expect(markup).not.toContain("ZONE CLEARED");
+    expect(markup).not.toContain("zone cleared");
   });
 
-  it("hides ZONE CLEARED for an empty Zone", async () => {
+  it("hides zone cleared for an empty Zone", async () => {
     mockGetStages.mockResolvedValue([]);
     const markup = renderToStaticMarkup(await ZoneStagesPage(params));
-    expect(markup).not.toContain("ZONE CLEARED");
+    expect(markup).not.toContain("zone cleared");
     expect(markup).toContain("This Zone has no Stages yet.");
   });
 
@@ -42,11 +42,11 @@ describe("zone stages page", () => {
       makeStage(3, "locked", 1),
     ]);
     const markup = renderToStaticMarkup(await ZoneStagesPage(params));
-    expect(markup).toContain("Stage 1");
+    expect(markup).toContain("stage 1");
     expect(markup).toContain("50 XP");
-    expect(markup).toContain("Completed");
-    expect(markup).toContain("Unlocked");
-    expect(markup).toContain("Locked");
+    expect(markup).toContain("completed");
+    expect(markup).toContain("available");
+    expect(markup).toContain("locked");
     expect(markup).toContain("Finish a Stage to unlock the next one.");
   });
 
@@ -67,15 +67,15 @@ describe("zone stages page", () => {
     const markup = renderToStaticMarkup(await ZoneStagesPage(params));
     expect(markup).toContain('href="/map"');
     expect(markup).toContain('href="/map/1"');
-    expect(markup).toContain("Cyber Basics");
-    expect(markup).toContain("Networking 101");
+    expect(markup).toContain("cyber basics");
+    expect(markup).toContain("networking 101");
   });
 
   it("renders the error-with-retry state and keeps breadcrumb links when Stages fail to load", async () => {
     mockGetStages.mockRejectedValue(new Error("boom"));
     const markup = renderToStaticMarkup(await ZoneStagesPage(params));
     expect(markup).toContain("Stages could not be loaded. Please try again.");
-    expect(markup).toContain("Try again");
+    expect(markup).toContain("try again");
     expect(markup).toContain('href="/map"');
     expect(markup).toContain('href="/map/1"');
   });

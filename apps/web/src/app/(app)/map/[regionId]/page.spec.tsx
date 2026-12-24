@@ -42,7 +42,7 @@ describe("region zones page", () => {
     mockGetRegions.mockRejectedValue(new Error("boom"));
     const markup = renderToStaticMarkup(await RegionZonesPage(params));
     expect(markup).toContain("Catalog could not be loaded. Please try again.");
-    expect(markup).toContain("Try again");
+    expect(markup).toContain("try again");
   });
 
   it("renders the empty state when the Region has no Zones", async () => {
@@ -58,12 +58,12 @@ describe("region zones page", () => {
     expect(markup).toContain("0 Stages · 0 / 0 completed");
   });
 
-  it("shows STORY.EXE and a 0 / 0 summary for an empty Novel chapter", async () => {
+  it("shows story and a 0 / 0 summary for an empty Novel chapter", async () => {
     mockGetZones.mockResolvedValue([chapter]);
     const markup = renderToStaticMarkup(await RegionZonesPage(novelParams));
-    expect(markup).toContain("STORY.EXE");
+    expect(markup).toContain(">story</h2>");
     expect(markup).toContain("The network hums with secrets.");
-    expect(markup).toContain("Chapter 1: First Contact");
+    expect(markup).toContain("chapter 1: first contact");
     expect(markup).toContain("0 / 0");
     expect(markup).toContain('max="1"');
   });
@@ -78,7 +78,7 @@ describe("region zones page", () => {
     expect(markup).toContain("1 / 2");
     expect(markup).toContain('max="2"');
     expect(markup).toContain('href="/map/2/2/2"');
-    expect(markup).toContain("RESUME: First Contact — Stage 2");
+    expect(markup).toContain("resume: First Contact — Stage 2");
   });
 
   it("renders the empty state inside the Novel Chapters section when there are no chapters", async () => {
