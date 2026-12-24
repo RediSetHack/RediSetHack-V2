@@ -1,6 +1,6 @@
 import { BadRequestException, Body, ConflictException, Controller, Get, NotFoundException, Param, ParseIntPipe, Post, UseGuards } from "@nestjs/common";
 import { ApiBadRequestResponse, ApiBearerAuth, ApiConflictResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { ContributorDraftReviewListSchema, ContributorDraftReviewSchema, ContributorReviewQueueSchema, ContributorReviewSchema, ReviewDecisionInputSchema, UnpublishInputSchema } from "@repo/contracts";
+import { BulkApprovalInputSchema, BulkApprovalResultsSchema, ContributorDraftReviewListSchema, ContributorDraftReviewSchema, ContributorReviewQueueSchema, ContributorReviewSchema, ReviewDecisionInputSchema, UnpublishInputSchema } from "@repo/contracts";
 
 import { ApiZodResponse } from "../../../../swagger/api-zod-response.decorator.js";
 import type { ClerkAuthenticatedUser } from "../../../auth/domain/ports/clerk-auth.port.js";
@@ -8,13 +8,13 @@ import { CurrentUser } from "../../../auth/presentation/decorators/current-user.
 import { AdminGuard } from "../../../auth/presentation/guards/admin.guard.js";
 import { ClerkAuthGuard } from "../../../auth/presentation/guards/clerk-auth.guard.js";
 import { ContributorDraftsUseCase } from "../../application/contributor-drafts.use-case.js";
-import { DraftNotFoundError, DraftReviewConflictError } from "../../domain/errors.js";
+import { DraftNotFoundError, DraftReviewConflictError, ParentNotFoundError } from "../../domain/errors.js";
 import { presentReviewDraft as presentDraft } from "../present-draft.js";
 
 
 function translate(error: unknown): never {
   if (error instanceof DraftNotFoundError) throw new NotFoundException(error.message);
-  if (error instanceof DraftReviewConflictError) throw new ConflictException(error.message);
+  if (error instanceof DraftReviewConflictError || error instanceof ParentNotFoundError) throw new ConflictException(error.message);
   throw error;
 }
 
@@ -49,6 +49,15 @@ export class ContributorReviewController {
     try {
       return (await this.drafts.reviewHistory(id)).map((r) => ({ ...r, reviewedAt: r.reviewedAt.toISOString() }));
     } catch (error) { return translate(error); }
+  }
+
+  @Post("bulk-approve")
+  @ApiOperation({ summary: "Approve submitted drafts oldest first with a shared note." })
+  @ApiZodResponse(BulkApprovalResultsSchema, { status: 201 })
+  async bulkApprove(@Body() body: unknown, @CurrentUser() user: ClerkAuthenticatedUser) {
+    const parsed = BulkApprovalInputSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException(parsed.error.issues.map((issue) => issue.message).join("; "));
+    return this.drafts.bulkApprove(user.id, parsed.data);
   }
 
   @Post(":draftId/review")

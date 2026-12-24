@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { Injectable } from "@nestjs/common";
-import type { CreateContributorDraft, ReviewDecisionInput, SubmitContributorDraft, UpdateContributorDraft } from "@repo/contracts";
+import type { BulkApprovalInput, BulkApprovalResults, CreateContributorDraft, ReviewDecisionInput, SubmitContributorDraft, UpdateContributorDraft } from "@repo/contracts";
 
 import {
   ActivityNotFoundError,
@@ -84,6 +84,28 @@ export class ContributorDraftsUseCase {
     const draft = await this.drafts.findById(id);
     if (!draft) throw new DraftNotFoundError(id);
     return draft;
+  }
+
+  async bulkApprove(reviewerId: string, { draftIds, reason }: BulkApprovalInput): Promise<BulkApprovalResults> {
+    const pending = new Set(draftIds);
+    const results: BulkApprovalResults = [];
+    // Preserve the queue's submission order and commit each publication before starting the next.
+    for (const { id: draftId } of await this.reviewQueue()) {
+      if (!pending.delete(draftId)) continue;
+      try {
+        const { publishedId, publishedStageId } = await this.review(draftId, reviewerId, { decision: "approved", reason });
+        if (publishedId === null) throw new DraftReviewConflictError();
+        results.push({ draftId, status: "published", publishedId, publishedStageId });
+      } catch (error) {
+        const message = error instanceof ParentNotFoundError || error instanceof DraftNotFoundError || error instanceof DraftReviewConflictError
+          ? error.message : "Publication failed. Please try again.";
+        results.push({ draftId, status: "failed", reason: message });
+      }
+    }
+    for (const draftId of pending) {
+      results.push({ draftId, status: "failed", reason: "Draft is missing or no longer submitted." });
+    }
+    return results;
   }
 
   async review(id: number, reviewerId: string, input: ReviewDecisionInput): Promise<DraftReviewRecord> {

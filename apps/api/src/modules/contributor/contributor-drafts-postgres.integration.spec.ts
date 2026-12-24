@@ -278,4 +278,34 @@ describe.skipIf(!databaseUrl)('Contributor drafts through HTTP with PostgreSQL',
     expect(await database.select().from(stages).where(eq(stages.title, title))).toHaveLength(0);
     expect(await database.select().from(quests).where(eq(quests.title, title))).toHaveLength(0);
   });
+
+  it('bulk approves in submission order across failures and records the shared note', async () => {
+    const path = '/v1/api/admin/contributor-drafts/bulk-approve';
+    const [closed] = await database.insert(zones).values({ regionId, name: 'Closed', slug: `closed-${suffix}` }).returning();
+    const newer = await create();
+    const older = await create();
+    const stale = await create();
+    const archived = await create({ zoneId: closed!.id });
+    for (const draft of [older, archived, newer]) {
+      await http().post(api(`/${draft.id}/submit`)).set(as(owner)).send({ revision: 1 }).expect(201);
+    }
+    await database.update(zones).set({ archivedAt: new Date() }).where(eq(zones.id, closed!.id));
+    const input = { draftIds: [newer.id, stale.id, archived.id, older.id], reason: 'Ready together' };
+    await http().post(path).set(as(owner)).send(input).expect(403);
+    await http().post(path).set(as(reviewer)).send({ ...input, reason: ' ' }).expect(400);
+    const result = await http().post(path).set(as(reviewer)).send(input).expect(201);
+    expect(result.body).toMatchObject([
+      { draftId: older.id, status: 'published', publishedStageId: expect.any(Number) },
+      { draftId: archived.id, status: 'failed', reason: expect.stringContaining('Zone') },
+      { draftId: newer.id, status: 'published', publishedStageId: expect.any(Number) },
+      { draftId: stale.id, status: 'failed', reason: expect.stringContaining('submitted') },
+    ]);
+    const ordered = await database.select().from(stages).where(eq(stages.zoneId, zoneId)).orderBy(stages.sortOrder);
+    expect(ordered.slice(-2).map(stage => stage.id)).toEqual([result.body[0].publishedStageId, result.body[2].publishedStageId]);
+    expect(ordered.at(-1)!.sortOrder).toBe(ordered.at(-2)!.sortOrder + 1);
+    for (const draft of [older, newer]) {
+      const history = await http().get(api(`/${draft.id}/reviews`)).set(as(owner)).expect(200);
+      expect(history.body).toMatchObject([{ reason: input.reason, decision: 'approved' }]);
+    }
+  });
 });

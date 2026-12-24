@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, desc, eq, inArray, isNull, isNotNull, sql } from "drizzle-orm";
 import { type Database, codingActivities, contributorDraftReviews, contributorDrafts, ctfChallenges, questOptions, questQuestions, quests, regions, stages, zones } from "@repo/db";
 
+import { ParentNotFoundError } from "../domain/errors.js";
 import { DB } from "../../../database/database.module.js";
 import { publicContent, type DraftContent, type DraftParent } from "../domain/draft.js";
 import { DraftRepository, type DraftRecord, type DraftReviewRecord } from "../domain/ports/draft.repository.js";
@@ -84,6 +85,11 @@ async function publishQuest(tx: Tx, stageId: number, content: ProposedQuest): Pr
 async function publish(tx: Tx, draftId: number, content: DraftContent): Promise<number> {
   switch (content.kind) {
     case "stage": {
+      const [zone] = await tx.select({ id: zones.id }).from(zones)
+        .innerJoin(regions, eq(regions.id, zones.regionId))
+        .where(and(eq(zones.id, content.zoneId), isNull(zones.archivedAt), isNull(regions.archivedAt)))
+        .for("update", { of: zones });
+      if (!zone) throw new ParentNotFoundError("stage", content.zoneId);
       const existing = await tx.select({ sortOrder: stages.sortOrder }).from(stages).where(eq(stages.zoneId, content.zoneId));
       const [stage] = await tx.insert(stages).values({
         zoneId: content.zoneId, title: content.title, slug: slug(content.title, draftId, "lesson"),
@@ -210,7 +216,7 @@ export class DrizzleDraftRepository implements DraftRepository {
   }
 
   async reviewQueue(): Promise<DraftRecord[]> {
-    const rows = await this.database.select().from(contributorDrafts).where(eq(contributorDrafts.status, "submitted")).orderBy(asc(contributorDrafts.submittedAt));
+    const rows = await this.database.select().from(contributorDrafts).where(eq(contributorDrafts.status, "submitted")).orderBy(asc(contributorDrafts.submittedAt), contributorDrafts.id);
     return rows.map(toRecord);
   }
 
