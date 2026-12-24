@@ -9,7 +9,7 @@ import { AdminAccessProvider, useAdminAccess } from "@/components/admin/admin-ac
 /**
  * The Control Panel chrome (PAGES.md §15.0): the CONTROL_PANEL.EXE sidebar,
  * the title-bar breadcrumb and the page's own window. The learner AppShell
- * around it already carries the wordmark, the Player chip and the ADMIN tag.
+ * around it already carries the wordmark and the avatar menu.
  */
 export function AdminChrome({
   children,
