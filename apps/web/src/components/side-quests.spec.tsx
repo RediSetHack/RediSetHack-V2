@@ -38,7 +38,9 @@ describe("Side Quest requirements", () => {
       <SideQuestDetail
         error={false}
         detail={makeDetail({
-          requirements: [{ type: "level", message: "Reach level 3", met: true }],
+          requirements: [
+            { type: "level", message: "Reach level 3", met: true },
+          ],
         })}
       />,
     );
@@ -94,7 +96,10 @@ describe("Side Quest list", () => {
           makeListItem({
             status: "locked",
             lockReasons: [
-              { type: "level", message: "Reach level 5 to unlock this Side Quest." },
+              {
+                type: "level",
+                message: "Reach level 5 to unlock this Side Quest.",
+              },
             ],
           }),
         ]}
@@ -115,6 +120,7 @@ describe("Side Quest list", () => {
     );
 
     expect(markup).toContain("In progress");
+    expect(markup).toContain("open side quest");
   });
 
   it("links every Side Quest to its detail", () => {
@@ -135,7 +141,7 @@ describe("Side Quest detail", () => {
       />,
     );
 
-    expect(markup).toContain("OPEN ACTIVITY");
+    expect(markup).toContain("open activity");
     expect(markup).toContain('href="/ctf?challenge=7"');
   });
 

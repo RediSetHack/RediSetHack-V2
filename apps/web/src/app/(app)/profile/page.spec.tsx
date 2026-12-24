@@ -31,13 +31,17 @@ vi.mock("@/lib/api-client", () => ({
 
 vi.mock("@/components/profile-view", () => ({
   ProfileView: ({
+    canApply,
     account,
     badgeDescriptions,
     profileError,
   }: Record<string, unknown>) => (
     <div data-testid="profile-view">
+      <span data-testid="can-apply">{String(canApply)}</span>
       <span data-testid="account">{JSON.stringify(account)}</span>
-      <span data-testid="badge-descriptions">{JSON.stringify(badgeDescriptions)}</span>
+      <span data-testid="badge-descriptions">
+        {JSON.stringify(badgeDescriptions)}
+      </span>
       <span data-testid="profile-error">{String(profileError)}</span>
     </div>
   ),
@@ -49,7 +53,9 @@ import { profileFixture } from "@/test/fixtures";
 describe("profile page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockAuth.mockResolvedValue({ getToken: vi.fn().mockResolvedValue("token") });
+    mockAuth.mockResolvedValue({
+      getToken: vi.fn().mockResolvedValue("token"),
+    });
     mockCurrentUser.mockResolvedValue({
       fullName: "Jai Dela Cruz",
       firstName: "Jai",
@@ -67,7 +73,11 @@ describe("profile page", () => {
         slug: "pull-shark",
         description: "Earned for pulling three quests in a row.",
         imageUrl: null,
-        criteria: { trigger: "cumulative", target: "stage_completions", threshold: 5 },
+        criteria: {
+          trigger: "cumulative",
+          target: "stage_completions",
+          threshold: 5,
+        },
       },
     ]);
   });
@@ -75,14 +85,19 @@ describe("profile page", () => {
   it("links learners to the contributor application", async () => {
     const markup = renderToStaticMarkup(await ProfilePage());
 
-    expect(markup).toMatch(/<a [^>]*href="\/contribute"[^>]*>apply to contribute<\/a>/);
+    expect(markup).toContain('data-testid="can-apply">true<');
   });
 
-  it.each(["contributor", "admin"])("does not prompt a %s to apply", async (role) => {
-    mockCurrentUser.mockResolvedValue({ publicMetadata: { role } });
+  it.each(["contributor", "admin"])(
+    "does not prompt a %s to apply",
+    async (role) => {
+      mockCurrentUser.mockResolvedValue({ publicMetadata: { role } });
 
-    expect(renderToStaticMarkup(await ProfilePage())).not.toContain("apply to contribute");
-  });
+      expect(renderToStaticMarkup(await ProfilePage())).toContain(
+        'data-testid="can-apply">false<',
+      );
+    },
+  );
 
   it("hands the view the account details and the Badge descriptions", async () => {
     const markup = renderToStaticMarkup(await ProfilePage());

@@ -105,15 +105,18 @@ describe("CharacterSelector", () => {
     expect(html).toContain("Turing");
   });
 
-  it("offers a SAVE CHARACTER button", () => {
+  it("offers a save character button", () => {
     const html = renderToStaticMarkup(
       <CharacterSelector characters={mockCharacters} initialCharacterId={1} />,
     );
 
-    expect(html).toContain("SAVE CHARACTER");
+    expect(html).toMatch(
+      /role="status"[^>]*><\/[^>]+>\s*<button[^>]*>save character/,
+    );
+    expect(html).toContain("save character");
   });
 
-  it("disables SAVE CHARACTER until a Character is picked", () => {
+  it("disables save character until a Character is picked", () => {
     const html = renderToStaticMarkup(
       <CharacterSelector
         characters={mockCharacters}
@@ -121,6 +124,6 @@ describe("CharacterSelector", () => {
       />,
     );
 
-    expect(html).toMatch(/disabled=""[^>]*>SAVE CHARACTER/);
+    expect(html).toMatch(/disabled=""[^>]*>save character/);
   });
 });

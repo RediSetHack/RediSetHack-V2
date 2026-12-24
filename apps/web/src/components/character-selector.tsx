@@ -1,12 +1,11 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
-import { AlertTriangle } from "lucide-react";
+
 import { selectUserCharacter, type CharacterOption } from "@/lib/api-client";
 import { Alert, Avatar, Button, Card, RadioCard } from "@/components/neo";
-import { SaveButton, useToast } from "@/components/y2k-dialog";
 
 interface CharacterSelectorProps {
   readonly characters: readonly CharacterOption[];
@@ -76,7 +75,7 @@ export function CharacterSelector({
   apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001",
 }: CharacterSelectorProps) {
   const { getToken } = useAuth();
-  const { push } = useToast();
+  const [notice, setNotice] = useState<string | null>(null);
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<number | null>(
     initialCharacterId,
@@ -84,10 +83,17 @@ export function CharacterSelector({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!notice) return;
+    const timeout = setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(timeout);
+  }, [notice]);
+
   const handleSave = async () => {
     if (selectedId === null) return;
     setIsLoading(true);
     setError(null);
+    setNotice(null);
 
     try {
       const token = await getToken();
@@ -96,7 +102,7 @@ export function CharacterSelector({
       }
 
       await selectUserCharacter(apiUrl, token, selectedId);
-      push("Character updated.");
+      setNotice("Character updated.");
       router.refresh();
     } catch {
       setError("Character could not be saved. Try again.");
@@ -108,30 +114,18 @@ export function CharacterSelector({
   return (
     <div className="w-full space-y-4">
       <div className="flex flex-col gap-1">
-        <h2 className="font-pixel text-[11px] leading-relaxed">
-          Change Character
-        </h2>
-        <p className="font-body text-sm font-bold text-muted-foreground">
+        <p className="text-sm text-(--neo-muted)">
           Pick a new identity for your learning journey — your XP, Badges and
           progress stay the same.
         </p>
       </div>
-
-      {error && (
-        <div
-          role="alert"
-          className="flex items-center gap-2 border-2 border-border bg-btn-danger p-3 text-white shadow-[2px_2px_0_var(--border)]"
-        >
-          <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
-          <p className="font-body text-sm font-bold">{error}</p>
-        </div>
-      )}
 
       <CharacterRadioGrid
         characters={characters}
         selectedId={selectedId}
         onSelect={(character) => {
           setSelectedId(character.id);
+          setNotice(null);
           setError(null);
         }}
         disabled={isLoading}
@@ -139,14 +133,18 @@ export function CharacterSelector({
         columns="grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
       />
 
-      <div className="flex items-center justify-end">
-        <SaveButton
-          busy={isLoading}
+      {error && <Alert>{error}</Alert>}
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <span role="status" className="text-sm font-bold">
+          {notice}
+        </span>
+        <Button
+          loading={isLoading}
           onClick={handleSave}
           disabled={selectedId === null || isLoading}
         >
-          SAVE CHARACTER
-        </SaveButton>
+          save character
+        </Button>
       </div>
     </div>
   );

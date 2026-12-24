@@ -21,10 +21,24 @@ export default async function LeaderboardPage({
   let error = false;
   try {
     if (token) {
-      leaderboard = await getLeaderboard(apiUrl, token, requestedPage, PAGE_SIZE);
-      const { page: clampedPage } = getPageInfo(requestedPage, PAGE_SIZE, leaderboard.total);
+      leaderboard = await getLeaderboard(
+        apiUrl,
+        token,
+        requestedPage,
+        PAGE_SIZE,
+      );
+      const { page: clampedPage } = getPageInfo(
+        requestedPage,
+        PAGE_SIZE,
+        leaderboard.total,
+      );
       if (clampedPage !== requestedPage) {
-        leaderboard = await getLeaderboard(apiUrl, token, clampedPage, PAGE_SIZE);
+        leaderboard = await getLeaderboard(
+          apiUrl,
+          token,
+          clampedPage,
+          PAGE_SIZE,
+        );
       }
     } else {
       error = true;
@@ -34,7 +48,7 @@ export default async function LeaderboardPage({
   }
 
   return (
-    <div className="flex-1 mx-auto w-full max-w-5xl p-6 sm:p-10">
+    <div className="neo-page flex-1 mx-auto w-full max-w-5xl p-4 sm:p-10">
       <LeaderboardView
         leaderboard={leaderboard}
         error={error}

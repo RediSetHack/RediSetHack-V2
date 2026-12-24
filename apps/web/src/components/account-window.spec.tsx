@@ -7,7 +7,7 @@ vi.mock("@clerk/nextjs", () => ({
   useClerk: () => ({ signOut: vi.fn(), openUserProfile: vi.fn() }),
 }));
 
-describe("AccountWindow (PAGES.md §14 Account)", () => {
+describe("AccountWindow", () => {
   it("shows the name and email as read-only values", () => {
     const html = renderToStaticMarkup(
       <AccountWindow name="Jai" email="jai@example.com" />,
@@ -23,8 +23,8 @@ describe("AccountWindow (PAGES.md §14 Account)", () => {
       <AccountWindow name="Jai" email="jai@example.com" />,
     );
 
-    expect(html).toContain("MANAGE ACCOUNT");
-    expect(html).toContain("SIGN OUT");
+    expect(html).toContain("manage account");
+    expect(html).toContain("sign out");
   });
 
   it("falls back to a placeholder when the account details are missing", () => {

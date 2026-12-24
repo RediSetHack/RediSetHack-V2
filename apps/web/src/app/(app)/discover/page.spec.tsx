@@ -15,7 +15,9 @@ import DiscoverPage from "./page";
 describe("discover page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockAuth.mockResolvedValue({ getToken: vi.fn().mockResolvedValue("token") });
+    mockAuth.mockResolvedValue({
+      getToken: vi.fn().mockResolvedValue("token"),
+    });
     mockGetDiscover.mockResolvedValue([]);
   });
 
@@ -36,7 +38,13 @@ describe("discover page", () => {
         regionName: "Foundations",
         zoneId: 1,
         zoneName: "Loops",
-        competencies: [{ id: "programming.control-flow", title: "Control flow", objective: "Use conditions and loops." }],
+        competencies: [
+          {
+            id: "programming.control-flow",
+            title: "Control flow",
+            objective: "Use conditions and loops.",
+          },
+        ],
         difficulty: "beginner",
         xpReward: 50,
         sortOrder: 1,
@@ -45,17 +53,31 @@ describe("discover page", () => {
       },
     ]);
 
-    const markup = renderToStaticMarkup(await DiscoverPage({ searchParams: Promise.resolve({}) }));
+    const markup = renderToStaticMarkup(
+      await DiscoverPage({ searchParams: Promise.resolve({}) }),
+    );
     for (const competency of COMPETENCIES) {
       expect(markup).toContain(`value="${competency.id}"`);
     }
   });
 
   it("forwards filters from asynchronous Next search parameters", async () => {
-    await DiscoverPage({ searchParams: Promise.resolve({ q: "python", competency: "programming.control-flow", difficulty: "beginner" }) });
-    expect(mockGetDiscover).toHaveBeenCalledWith(expect.any(String), "token", expect.objectContaining({
-      q: "python", competency: "programming.control-flow", difficulty: "beginner",
-    }));
+    await DiscoverPage({
+      searchParams: Promise.resolve({
+        q: "python",
+        competency: "programming.control-flow",
+        difficulty: "beginner",
+      }),
+    });
+    expect(mockGetDiscover).toHaveBeenCalledWith(
+      expect.any(String),
+      "token",
+      expect.objectContaining({
+        q: "python",
+        competency: "programming.control-flow",
+        difficulty: "beginner",
+      }),
+    );
   });
 
   it("designates a Region as a Novel only when storyIntro is non-null", async () => {
@@ -80,8 +102,12 @@ describe("discover page", () => {
       },
     ]);
 
-    const markup = renderToStaticMarkup(await DiscoverPage({ searchParams: Promise.resolve({}) }));
+    const markup = renderToStaticMarkup(
+      await DiscoverPage({ searchParams: Promise.resolve({}) }),
+    );
     // Novel section contains the story-intro region.
+    expect(markup).toContain(">discover<");
+    expect(markup).toContain(">update<");
     expect(markup).toContain("Novel");
     // Plain region (null storyIntro) is listed under Regions, not Novels.
     expect(markup).toContain("Plain Region");
