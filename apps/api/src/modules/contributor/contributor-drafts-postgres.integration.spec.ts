@@ -4,7 +4,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { contributorDrafts, contributorDraftReviews, createDb, deletedUsers, readingSessions, regions, stages, users, zones, type Database } from '@repo/db';
+import { contributorDrafts, contributorDraftReviews, createDb, deletedUsers, questOptions, questQuestions, quests, readingSessions, regions, stages, users, zones, type Database } from '@repo/db';
 import { ContributorDraftListResponseSchema, ContributorDraftReviewListSchema, ContributorDraftSchema, ContributorReviewQueueSchema, DiscoveryResponseSchema } from '@repo/contracts';
 import { AppModule } from '../../app.module.js';
 import { ClerkAuthPort } from '../auth/domain/ports/clerk-auth.port.js';
@@ -168,6 +168,7 @@ describe.skipIf(!databaseUrl)('Contributor drafts through HTTP with PostgreSQL',
 
     const approved = await http().post(`/v1/api/admin/contributor-drafts/${draft.id}/review`).set(as(reviewer)).send({ decision: 'approved', reason: 'Ready for learners.' }).expect(201);
     expect(approved.body).toMatchObject({ revision: 2, title: 'Loops revised', decision: 'approved', publishedStageId: expect.any(Number) });
+    expect(await database.select().from(quests).where(eq(quests.stageId, approved.body.publishedStageId))).toHaveLength(0);
     const discoverAfterApproval = await http().get('/v1/api/discover').set(as(learner)).expect(200);
     const discoveredPublished = DiscoveryResponseSchema.parse(discoverAfterApproval.body).find((i) => i.kind === 'stage' && i.title === 'Loops revised');
     expect(discoveredPublished).toBeDefined();
@@ -221,5 +222,60 @@ describe.skipIf(!databaseUrl)('Contributor drafts through HTTP with PostgreSQL',
     expect(JSON.stringify(discoverAfterRejection.body)).not.toContain('Rejected discovery draft');
     await http().get(`/v1/api/zones/${zoneId}/stages`).set(as(learner)).expect(200).then((r) => expect(r.body).toEqual([]));
     await http().put(api(`/${draft.id}`)).set(as(owner)).send({ revision: 1, ...body }).expect(409);
+  });
+
+  const quiz = {
+    title: 'Loop quiz ' + suffix, description: 'Practice', timeLimitSeconds: 90, passingScore: 80, xpReward: 150,
+    questions: [{ id: 'q', prompt: 'Repeat?', options: [{ id: 'a', text: 'No' }, { id: 'b', text: 'Yes' }], correctOptionId: 'b' }],
+  };
+  const submitStage = async (title: string, secondLimit = 60) => {
+    const draft = await create({
+      title, xpReward: 45,
+      quests: [{ ...quiz, title }, { ...quiz, title: 'Bonus ' + suffix, timeLimitSeconds: secondLimit, xpReward: 30 }],
+    });
+    await http().post(api(`/${draft.id}/submit`)).set(as(owner)).send({ revision: 1 }).expect(201);
+    return { id: draft.id, path: `/v1/api/admin/contributor-drafts/${draft.id}` };
+  };
+
+  it('publishes the proposed rewards and editable Quests and retires all Stage Quests together', async () => {
+    const { path } = await submitStage(quiz.title);
+    const approved = await http().post(path + '/review').set(as(reviewer)).send({ decision: 'approved', reason: 'Ready' }).expect(201);
+    const stageId = approved.body.publishedStageId;
+    const [stage] = await database.select().from(stages).where(eq(stages.id, stageId));
+    expect(stage).toMatchObject({ xpReward: 45, archivedAt: null });
+    const published = await database.select().from(quests).where(eq(quests.stageId, stageId)).orderBy(quests.id);
+    expect(published).toMatchObject([
+      { title: quiz.title, description: 'Practice', timeLimitSeconds: 90, passingScore: 80, xpReward: 150, initialAssessment: false, archivedAt: null },
+      { title: 'Bonus ' + suffix, timeLimitSeconds: 60, xpReward: 30, initialAssessment: false, archivedAt: null },
+    ]);
+    for (const quest of published) {
+      const questions = await database.select().from(questQuestions).where(eq(questQuestions.questId, quest.id));
+      expect(questions).toMatchObject([{ authoringId: 'q', prompt: 'Repeat?', sortOrder: 0 }]);
+      const options = await database.select().from(questOptions).where(eq(questOptions.questionId, questions[0]!.id)).orderBy(questOptions.sortOrder);
+      expect(options).toMatchObject([
+        { authoringId: 'a', text: 'No', isCorrect: false },
+        { authoringId: 'b', text: 'Yes', isCorrect: true },
+      ]);
+    }
+    await http().patch(`/v1/api/admin/stages/${stageId}`).set(as(reviewer)).send({ xpReward: 125 }).expect(200);
+    await http().patch(`/v1/api/admin/quests/${published[0]!.id}`).set(as(reviewer)).send({ xpReward: 250 }).expect(200);
+    await database.insert(quests).values({ stageId, title: 'Added later' });
+    await http().post(path + '/unpublish').set(as(reviewer)).send({ reason: 'Retire' }).expect(201);
+    const [retired] = await database.select().from(stages).where(eq(stages.id, stageId));
+    expect(retired!.archivedAt).toBeInstanceOf(Date);
+    const archived = await database.select().from(quests).where(eq(quests.stageId, stageId));
+    expect(archived.map((quest) => quest.archivedAt)).toEqual(Array(3).fill(retired!.archivedAt));
+  });
+
+  it('rolls back the Stage and first Quest if the second Quest cannot be stored', async () => {
+    // The proposal accepts positive integers beyond the catalog integer column range.
+    const title = 'Rollback ' + suffix;
+    const { path, id } = await submitStage(title, 2 ** 31);
+    await http().post(path + '/review').set(as(reviewer)).send({ decision: 'approved', reason: 'Ready' }).expect(500);
+    const [draft] = await database.select().from(contributorDrafts).where(eq(contributorDrafts.id, id));
+    expect(draft!.status).toBe('submitted');
+    expect(await database.select().from(contributorDraftReviews).where(eq(contributorDraftReviews.draftId, draft!.id))).toHaveLength(0);
+    expect(await database.select().from(stages).where(eq(stages.title, title))).toHaveLength(0);
+    expect(await database.select().from(quests).where(eq(quests.title, title))).toHaveLength(0);
   });
 });

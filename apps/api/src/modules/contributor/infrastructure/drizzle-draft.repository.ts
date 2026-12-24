@@ -61,15 +61,37 @@ const slug = (title: string, draftId: number, fallback: string) =>
 
 const nextSortOrder = (rows: { sortOrder: number }[]) => Math.max(-1, ...rows.map((row) => row.sortOrder)) + 1;
 
-/** Creates the catalog row an approved draft proposes; returns its id. Contributed content starts at 0 XP. */
+type ProposedQuest = Extract<DraftContent, { kind: "stage" }>["quests"][number];
+
+async function publishQuest(tx: Tx, stageId: number, content: ProposedQuest): Promise<number> {
+  const [quest] = await tx.insert(quests).values({
+    stageId, title: content.title, description: content.description || null,
+    timeLimitSeconds: content.timeLimitSeconds, passingScore: content.passingScore, xpReward: content.xpReward, initialAssessment: false,
+  }).returning({ id: quests.id });
+  for (const [index, question] of content.questions.entries()) {
+    const [row] = await tx.insert(questQuestions).values({
+      questId: quest!.id, prompt: question.prompt, sortOrder: index, authoringId: question.id,
+      competencyIds: question.competencyIds ?? [], difficulty: question.difficulty ?? null,
+    }).returning({ id: questQuestions.id });
+    await tx.insert(questOptions).values(question.options.map((option, optionIndex) => ({
+      questionId: row!.id, text: option.text, isCorrect: option.id === question.correctOptionId, sortOrder: optionIndex, authoringId: option.id,
+    })));
+  }
+  return quest!.id;
+}
+
+/** Creates the proposed catalog content and returns the primary row's id. */
 async function publish(tx: Tx, draftId: number, content: DraftContent): Promise<number> {
   switch (content.kind) {
     case "stage": {
       const existing = await tx.select({ sortOrder: stages.sortOrder }).from(stages).where(eq(stages.zoneId, content.zoneId));
       const [stage] = await tx.insert(stages).values({
         zoneId: content.zoneId, title: content.title, slug: slug(content.title, draftId, "lesson"),
-        lessonContent: content.lessonContent, xpReward: 0, sortOrder: nextSortOrder(existing),
+        lessonContent: content.lessonContent, xpReward: content.xpReward, sortOrder: nextSortOrder(existing),
       }).returning({ id: stages.id });
+      for (const quest of content.quests) {
+        await publishQuest(tx, stage!.id, quest);
+      }
       return stage!.id;
     }
     case "zone": {
@@ -80,22 +102,8 @@ async function publish(tx: Tx, draftId: number, content: DraftContent): Promise<
       }).returning({ id: zones.id });
       return zone!.id;
     }
-    case "quest": {
-      const [quest] = await tx.insert(quests).values({
-        stageId: content.stageId, title: content.title, description: content.description || null,
-        timeLimitSeconds: content.timeLimitSeconds, passingScore: content.passingScore, xpReward: 0,
-      }).returning({ id: quests.id });
-      for (const [index, question] of content.questions.entries()) {
-        const [row] = await tx.insert(questQuestions).values({
-          questId: quest!.id, prompt: question.prompt, sortOrder: index, authoringId: question.id,
-          competencyIds: question.competencyIds ?? [], difficulty: question.difficulty ?? null,
-        }).returning({ id: questQuestions.id });
-        await tx.insert(questOptions).values(question.options.map((option, optionIndex) => ({
-          questionId: row!.id, text: option.text, isCorrect: option.id === question.correctOptionId, sortOrder: optionIndex, authoringId: option.id,
-        })));
-      }
-      return quest!.id;
-    }
+    case "quest":
+      return publishQuest(tx, content.stageId, { ...content, xpReward: 0 });
     case "ctf": {
       const [challenge] = await tx.insert(ctfChallenges).values({
         stageId: content.stageId, authoringId: `contributor-draft-${draftId}`, title: content.title, category: content.category,
@@ -112,6 +120,9 @@ async function archive(tx: Tx, kind: string, id: number): Promise<boolean> {
   const at = new Date();
   const table = kind === "zone" ? zones : kind === "quest" ? quests : kind === "ctf" ? ctfChallenges : stages;
   const rows = await tx.update(table).set({ archivedAt: at }).where(and(eq(table.id, id), isNull(table.archivedAt))).returning({ id: table.id });
+  if (rows.length && kind === "stage") {
+    await tx.update(quests).set({ archivedAt: at }).where(and(eq(quests.stageId, id), isNull(quests.archivedAt)));
+  }
   return rows.length > 0;
 }
 
