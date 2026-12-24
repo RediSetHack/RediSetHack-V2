@@ -6,6 +6,7 @@ import {
   CtfChallengeFacts,
 } from "@/components/ctf-challenge-facts";
 import { Alert, Card, Tag } from "@/components/neo";
+import { RetryButton } from "@/components/retry-button";
 function ChallengeCard({ challenge }: { challenge: CtfSummary }) {
   return (
     <li>
@@ -43,7 +44,9 @@ export function CtfChallengeList({
 }: Readonly<{ challenges: CtfSummary[] | null; error: boolean }>) {
   if (error)
     return (
-      <Alert>Challenges could not be loaded. Please try again later.</Alert>
+      <Alert>
+        Challenges could not be loaded. <RetryButton />
+      </Alert>
     );
   if (!challenges?.length)
     return (

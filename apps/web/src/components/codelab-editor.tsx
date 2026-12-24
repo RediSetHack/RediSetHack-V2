@@ -88,7 +88,7 @@ export function CodeEditor({
   );
 
   return (
-    <div className="neo-control flex overflow-hidden p-0 focus-within:outline-2 focus-within:outline-offset-4">
+    <div className="neo-control flex overflow-hidden p-0 focus-within:outline-3 focus-within:outline-(--neo-ink) focus-within:outline-offset-4">
       <div
         ref={gutterRef}
         aria-hidden="true"

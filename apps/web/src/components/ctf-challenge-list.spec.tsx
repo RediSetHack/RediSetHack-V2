@@ -83,8 +83,7 @@ describe("CTF list states", () => {
       <CtfChallengeList error={true} challenges={null} />,
     );
 
-    expect(markup).toContain(
-      "Challenges could not be loaded. Please try again later.",
-    );
+    expect(markup).toContain("Challenges could not be loaded.");
+    expect(markup).toContain(">try again</button>");
   });
 });

@@ -130,7 +130,7 @@ describe("RunControls", () => {
       <RunControls isRunning={false} onRun={() => {}} onReset={() => {}} />,
     );
 
-    expect(markup).toContain("run");
+    expect(markup).toContain(">run</button>");
     expect(markup).not.toContain("running");
     expect(markup).not.toContain("<progress");
     // The button classes mention "disabled:" — match the attribute itself.
@@ -239,7 +239,7 @@ describe("CodelabEditor", () => {
       "Standard input (optional — for programs that read input)",
     );
     expect(markup).toContain('aria-label="Code"');
-    expect(markup).toContain("run");
+    expect(markup).toContain(">run</button>");
     expect(markup).toContain("reset");
   });
 
