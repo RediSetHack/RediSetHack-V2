@@ -317,7 +317,6 @@ export function LessonBuilder({
         open={previewOpen}
         onOpenChange={setPreviewOpen}
         title="lesson preview"
-
         actions={
           <Button variant="ghost" onClick={() => setPreviewOpen(false)}>
             close

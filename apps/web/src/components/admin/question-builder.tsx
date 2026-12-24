@@ -209,7 +209,6 @@ export function QuestionBuilder({
         open={previewOpen}
         onOpenChange={setPreviewOpen}
         title="quest preview"
-
         actions={
           <Button variant="ghost" onClick={() => setPreviewOpen(false)}>
             close
