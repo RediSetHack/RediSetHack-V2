@@ -15,7 +15,7 @@ export type FlagVerdict = {
 
 /**
  * The copy shown after a flag attempt. A replayed correct flag says so and
- * never promises XP twice (`UI/PAGES.md` §0: status is stated in text).
+ * never promises XP twice.
  */
 export function flagVerdict(result: CtfAttempt): FlagVerdict {
   if (!result.correct) {

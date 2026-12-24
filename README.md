@@ -7,7 +7,7 @@ Turborepo monorepo: Next.js (Tailwind + shadcn/ui) frontend, NestJS API, Drizzle
 - `apps/web` — Next.js (App Router, Tailwind v4, shadcn/ui)
 - `apps/api` — NestJS
 - `packages/db` — Drizzle schema + client, shared by any app that talks to Postgres
-- `packages/ui`, `packages/eslint-config`, `packages/typescript-config` — shared config/packages
+- `packages/eslint-config`, `packages/typescript-config` — shared config/packages
 
 ## Dev
 
@@ -43,7 +43,7 @@ This repository is developed as a **Thesis Project**.
 
 - **Fullstack Developer & DevOps** (Maintainer & Lead)
 - **Backend Developer** (`apps/api`, `packages/db`)
-- **Frontend Developer** (`apps/web`, `packages/ui`)
+- **Frontend Developer** (`apps/web`)
 
 ## Development Workflow Rule
 

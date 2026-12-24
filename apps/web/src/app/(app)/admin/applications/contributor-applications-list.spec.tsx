@@ -18,7 +18,7 @@ describe("ApplicationCard", () => {
     expect(html).toContain("Ada");
     expect(html).toContain("ada@example.test");
     expect(html).toContain("I teach Python.");
-    expect(html).toContain("APPROVE");
-    expect(html).toContain("REJECT");
+    expect(html).toMatch(/approve<\/button>/);
+    expect(html).toMatch(/reject<\/button>/);
   });
 });

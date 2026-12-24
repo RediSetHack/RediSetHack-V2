@@ -6,7 +6,7 @@ This repository is a **Thesis Project**.
 
 - **Fullstack Developer & DevOps** (Maintainer & Lead): Oversees fullstack architecture, system integration, DevOps/CI/CD, and final PR merges.
 - **Backend Developer**: Responsible for the NestJS backend (`apps/api`), database schemas & migrations (`packages/db`), and API endpoints.
-- **Frontend Developer**: Responsible for the Next.js frontend (`apps/web`), UI components (`packages/ui`), and styling.
+- **Frontend Developer**: Responsible for the Next.js frontend (`apps/web`), UI components (`apps/web/src/components`), and styling.
 
 ---
 

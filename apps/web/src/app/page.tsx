@@ -132,7 +132,7 @@ export default async function Home() {
       eventError={eventError}
       role={role}
     >
-      <div className="neo-page public-page relative isolate pt-6 pb-16 xl:pb-6 wrap-anywhere">
+      <div className="neo-page relative isolate pt-6 pb-16 xl:pb-6 wrap-anywhere">
         <Decorations />
         <div className="relative mx-auto max-w-4xl space-y-8">
           <header className="flex flex-wrap items-center justify-between gap-4">

@@ -15,7 +15,7 @@ const summary = {
 };
 
 describe("AccomplishmentSummary stat tiles", () => {
-  it("shows the four PAGES.md §14 tiles with their counts", () => {
+  it("shows the four accomplishment tiles with their counts", () => {
     const html = renderToStaticMarkup(
       <AccomplishmentSummary summary={summary} />,
     );

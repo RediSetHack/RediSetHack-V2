@@ -14,7 +14,7 @@ import {
 } from "./codelab";
 
 describe("CODELAB_LANGUAGES", () => {
-  it("offers the five languages PAGES.md §12 lists, in order", () => {
+  it("offers the five languages supported, in order", () => {
     expect(CODELAB_LANGUAGES.map((l) => l.label)).toEqual([
       "Python",
       "JavaScript",

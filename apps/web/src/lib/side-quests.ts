@@ -24,7 +24,7 @@ export function sideQuestStatusChip(
 
 /**
  * The text that states a requirement's state. The check and x icons are
- * decoration for it, never the only signal (`UI/PAGES.md` §0).
+ * decoration for it, never the only signal.
  */
 export function requirementStateLabel(met: boolean): string {
   return met ? "Requirement met" : "Requirement not met";

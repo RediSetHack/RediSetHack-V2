@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Check, X } from "lucide-react";
-import { EmptyState, FieldLabel, Window, Y2kButton, Y2kTextarea } from "@/components/y2k";
+import { Alert, Button, Card, Textarea } from "@/components/neo";
 import { API_URL, useToken } from "@/components/admin/use-catalog";
 import { useAdminAccess } from "@/components/admin/admin-access";
 import {
@@ -20,7 +20,6 @@ export function ApplicationCard({ application, onDecide }: Readonly<{ applicatio
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const noteId = `application-note-${application.id}`;
 
   const decide = async (decision: ContributorApplicationDecision["decision"]) => {
     if (decision === "rejected" && !note.trim()) {
@@ -38,27 +37,25 @@ export function ApplicationCard({ application, onDecide }: Readonly<{ applicatio
   };
 
   return (
-    <Window title={application.applicantName ?? application.applicantEmail}>
+    <Card flat className="wrap-anywhere">
+      <h2 className="mb-2 text-xl">{application.applicantName ?? application.applicantEmail}</h2>
       <div className="space-y-3">
-        <p className="font-body text-xs font-bold text-muted-foreground">
+        <p className="text-xs font-bold text-(--neo-muted)">
           {application.applicantEmail} · applied {new Date(application.createdAt).toLocaleString()}
         </p>
-        <blockquote className="border-2 border-border bg-window-body p-3 font-body text-sm whitespace-pre-wrap">{application.motivation}</blockquote>
-        <div>
-          <FieldLabel htmlFor={noteId}>Note (required to reject)</FieldLabel>
-          <Y2kTextarea id={noteId} value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} />
-        </div>
-        {error && <p role="alert" className="font-body text-sm font-bold text-btn-danger">{error}</p>}
+        <blockquote className="rounded-md border-2 border-(--neo-ink) bg-(--neo-page) p-3 text-sm whitespace-pre-wrap">{application.motivation}</blockquote>
+        <Textarea label="Note (required to reject)" value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} />
+        {error && <Alert>{error}</Alert>}
         <div className="flex flex-wrap gap-2">
-          <Y2kButton type="button" disabled={busy} onClick={() => void decide("approved")}>
-            <Check aria-hidden="true" className="size-3" /> APPROVE
-          </Y2kButton>
-          <Y2kButton type="button" variant="secondary" disabled={busy} onClick={() => void decide("rejected")}>
-            <X aria-hidden="true" className="size-3" /> REJECT
-          </Y2kButton>
+          <Button type="button" disabled={busy} onClick={() => void decide("approved")}>
+            <Check aria-hidden="true" className="size-3" /> approve
+          </Button>
+          <Button type="button" variant="danger" disabled={busy} onClick={() => void decide("rejected")}>
+            <X aria-hidden="true" className="size-3" /> reject
+          </Button>
         </div>
       </div>
-    </Window>
+    </Card>
   );
 }
 
@@ -108,11 +105,11 @@ export function ContributorApplicationsList() {
 
   let body: ReactNode;
   if (loading) {
-    body = <output className="block py-8 text-center font-pixel-lg text-xl text-muted-foreground">Loading…</output>;
+    body = <output className="block py-8 text-center text-xl text-(--neo-muted)">Loading…</output>;
   } else if (error) {
-    body = <p role="alert" className="py-8 text-center font-body text-sm font-bold text-btn-danger">{error}</p>;
+    body = <Alert>{error}</Alert>;
   } else if (rows.length === 0) {
-    body = <EmptyState title="No contributor applications waiting." />;
+    body = <p>No contributor applications waiting.</p>;
   } else {
     body = (
       <ul className="space-y-4">
@@ -125,5 +122,10 @@ export function ContributorApplicationsList() {
     );
   }
 
-  return <Window title="CONTRIBUTOR_APPLICATIONS.EXE">{body}</Window>;
+  return (
+    <section className="space-y-4">
+      <h1 className="text-2xl">contributor applications</h1>
+      {body}
+    </section>
+  );
 }
