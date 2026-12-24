@@ -1,12 +1,15 @@
 "use client";
+import { Alert, Button, Dialog, Progress } from "@/components/neo";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
-import { ApiError, markStageComplete, type StageCompletion } from "@/lib/api-client";
-import { Progress, Y2kButton, buttonClasses } from "@/components/y2k";
-import { Y2kDialog } from "@/components/y2k-dialog";
+import {
+  ApiError,
+  markStageComplete,
+  type StageCompletion,
+} from "@/lib/api-client";
 import { levelProgress } from "@/lib/format";
 
 interface StageCompletionProps {
@@ -31,7 +34,10 @@ function XpBar({
   totalXpBefore,
   xpEarned,
 }: Readonly<{ totalXpBefore?: number; xpEarned: number }>) {
-  const target = totalXpBefore === undefined ? undefined : levelProgress(totalXpBefore + xpEarned);
+  const target =
+    totalXpBefore === undefined
+      ? undefined
+      : levelProgress(totalXpBefore + xpEarned);
   const span = target === undefined ? 100 : target.span;
   const to = target === undefined ? 100 : target.intoLevel;
   const from =
@@ -54,7 +60,12 @@ function XpBar({
   }, [to, reducedMotion]);
 
   return (
-    <Progress value={value} max={Math.max(span, 1)} label="Experience progress" className="mt-1" />
+    <Progress
+      value={value}
+      max={Math.max(span, 1)}
+      label="Experience progress"
+      className="mt-1"
+    />
   );
 }
 
@@ -110,28 +121,31 @@ export function StageCompletion({
     <>
       <div className="mt-8 flex flex-col items-start gap-3">
         {completed && (
-          <p className="border-2 border-border bg-window-body p-4 font-body text-sm font-bold text-muted-foreground shadow-[2px_2px_0_var(--border)]">
+          <p className="text-(--neo-muted)">
             Already completed — reading it again awards no XP.
           </p>
         )}
-        <Y2kButton onClick={handleComplete} disabled={isLoading || hasCompleted}>
-          {isLoading ? "SAVING…" : hasCompleted ? "COMPLETED" : "MARK AS COMPLETE"}
-        </Y2kButton>
-        {error && (
-          <p role="alert" className="font-body text-sm font-bold text-btn-danger">
-            {error}
-          </p>
-        )}
+        <Button onClick={handleComplete} disabled={isLoading || hasCompleted}>
+          {isLoading
+            ? "saving…"
+            : hasCompleted
+              ? "completed"
+              : "mark as complete"}
+        </Button>
+        {error && <Alert>{error}</Alert>}
       </div>
 
-      <Y2kDialog
+      <Dialog
         open={result !== null}
         onOpenChange={(open) => {
           if (!open) setResult(null);
         }}
-        title="STAGE COMPLETE!"
+        title="stage complete!"
         actions={
-          <CompletionDialogActions nextStagePath={nextStagePath} zonePath={zonePath} />
+          <CompletionDialogActions
+            nextStagePath={nextStagePath}
+            zonePath={zonePath}
+          />
         }
       >
         {result && (
@@ -142,7 +156,7 @@ export function StageCompletion({
             totalXpBefore={totalXpBefore}
           />
         )}
-      </Y2kDialog>
+      </Dialog>
     </>
   );
 }
@@ -153,9 +167,13 @@ export function CompletionDialogActions({
 }: Readonly<{ nextStagePath?: string; zonePath: string }>) {
   return (
     <>
-      <Link href={zonePath} className={buttonClasses("secondary")}>BACK TO ZONE</Link>
+      <Link href={zonePath} className="neo-button neo-ghost neo-press">
+        back to zone
+      </Link>
       {nextStagePath && (
-        <Link href={nextStagePath} className={buttonClasses("primary")}>NEXT STAGE</Link>
+        <Link href={nextStagePath} className="neo-button neo-primary neo-press">
+          next stage
+        </Link>
       )}
     </>
   );
@@ -172,30 +190,25 @@ export function CompletionDialogBody({
   nextStageTitle?: string;
   totalXpBefore?: number;
 }>) {
-  const bonusApplied = result.eventType === "bonus" && result.eventMultiplier > 1;
+  const bonusApplied =
+    result.eventType === "bonus" && result.eventMultiplier > 1;
   return (
     <div className="flex w-full flex-col gap-3">
       <div className="flex flex-wrap items-baseline gap-2">
-        <span className="font-pixel-lg text-2xl">+{result.xpEarned} XP</span>
+        <span className="font-extrabold text-2xl">+{result.xpEarned} XP</span>
         {bonusApplied && (
-          <span className="font-body text-sm font-bold uppercase">
-            Bonus ×{result.eventMultiplier}
-          </span>
+          <span className="font-bold">Bonus ×{result.eventMultiplier}</span>
         )}
       </div>
       <XpBar totalXpBefore={totalXpBefore} xpEarned={result.xpEarned} />
-      <span className="font-body text-sm text-muted-foreground">
+      <span className="text-(--neo-muted)">
         {nextStagePath
           ? `Next Stage unlocked: ${nextStageTitle ?? "the next Stage"}`
           : "Zone cleared — all Stages completed!"}
       </span>
-      {result.leveledUp && (
-        <span className="font-body text-sm">You reached Level {result.level}!</span>
-      )}
+      {result.leveledUp && <span>You reached Level {result.level}!</span>}
       {result.badgesEarned.length > 0 && (
-        <span className="font-body text-sm">
-          Badges: {result.badgesEarned.map((b) => b.name).join(", ")}
-        </span>
+        <span>Badges: {result.badgesEarned.map((b) => b.name).join(", ")}</span>
       )}
     </div>
   );

@@ -1,11 +1,8 @@
-import { FeedbackState } from "@/components/y2k-dialog";
-
+import { Card } from "@/components/neo";
 export default function Loading() {
   return (
-    <div className="mx-auto w-full max-w-4xl p-6">
-      <FeedbackState loading loadingTitle="MAP.EXE" loadingLabel="Loading Regions">
-        {null}
-      </FeedbackState>
-    </div>
+    <Card role="status" className="mx-auto max-w-5xl">
+      Loading regions…
+    </Card>
   );
 }

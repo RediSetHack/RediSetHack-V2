@@ -5,11 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // base-ui's Dialog portals render client-side only, so the static-markup specs
 // can't observe an alert's body through it. Render the alert's title, body and
 // actions inline instead — the same approach stage-completion.spec.tsx uses.
-vi.mock("@/components/y2k-dialog", async (importActual) => {
-  const actual = await importActual<typeof import("@/components/y2k-dialog")>();
+vi.mock("@/components/neo/dialog", async (importActual) => {
+  const actual = await importActual<typeof import("@/components/neo/dialog")>();
   return {
     ...actual,
-    Y2kAlert: ({
+    Dialog: ({
       title,
       children,
       actions,
@@ -43,17 +43,17 @@ describe("stage lesson page", () => {
     setupStagePage();
   });
 
-  it("renders the Stage title window with XP and status chips", async () => {
+  it("renders the Stage title with XP and status chips", async () => {
     const markup = renderToStaticMarkup(await StagePage(params));
-    expect(markup).toContain("Stage 1");
+    expect(markup).toContain("stage 1");
     expect(markup).toContain("50 XP");
-    expect(markup).toContain("Unlocked");
+    expect(markup).toContain("available");
     expect(markup).toContain('href="/map"');
-    expect(markup).toContain("Cyber Basics");
-    expect(markup).toContain("Networking 101");
+    expect(markup).toContain("cyber basics");
+    expect(markup).toContain("networking 101");
   });
 
-  it("renders text, code, image and exercise blocks each in their own window", async () => {
+  it("renders text, code, image and exercise blocks", async () => {
     mockGetLesson.mockResolvedValue(
       makeLesson({
         blocks: [
@@ -72,12 +72,12 @@ describe("stage lesson page", () => {
     const markup = renderToStaticMarkup(await StagePage(params));
     expect(markup).toContain("Loops repeat code.");
     expect(markup).toContain(">javascript<");
-    expect(markup).toContain("COPY");
+    expect(markup).toContain("copy");
     expect(markup).toContain("A diagram");
     expect(markup).toContain("Loops");
     expect(markup).toContain("Write a for loop.");
-    expect(markup).toContain("STARTER CODE");
-    expect(markup).toContain("OPEN IN CODELAB");
+    expect(markup).toContain("starter code");
+    expect(markup).toContain("open in codelab");
     expect(markup).toContain("codelab?language=javascript");
   });
 
@@ -86,16 +86,16 @@ describe("stage lesson page", () => {
       makeLesson({ blocks: [{ type: "video", url: "https://example.com/clip.mp4" }] }),
     );
     const markup = renderToStaticMarkup(await StagePage(params));
-    expect(markup).toContain("UNSUPPORTED");
+    expect(markup).toContain("unsupported");
   });
 
-  it("shows the locked Lesson dialog with BACK TO ZONE on a 403", async () => {
+  it("shows the locked Lesson notice with back to zone on a 403", async () => {
     mockGetLesson.mockRejectedValue(new ApiError(403, "locked"));
     const markup = renderToStaticMarkup(await StagePage(params));
     expect(markup).toContain(
       "This Stage is locked — finish the Stage before it to unlock the Lesson.",
     );
-    expect(markup).toContain("BACK TO ZONE");
+    expect(markup).toContain("back to zone");
   });
 
   it("renders the error-with-retry state when the Lesson fails to load", async () => {
@@ -105,18 +105,18 @@ describe("stage lesson page", () => {
     expect(markup).toContain("Try again");
   });
 
-  it("shows the no-XP notice and a disabled COMPLETED button for a completed Stage", async () => {
+  it("shows the no-XP notice and a disabled completed button for a completed Stage", async () => {
     mockGetLesson.mockResolvedValue(makeLesson({ status: "completed" }));
     const markup = renderToStaticMarkup(await StagePage(params));
     expect(markup).toContain("Already completed — reading it again awards no XP.");
-    expect(markup).toContain("COMPLETED");
-    expect(markup).not.toContain("MARK AS COMPLETE");
-    expect(markup).toMatch(/<button[^>]*disabled[^>]*>COMPLETED<\/button>/);
+    expect(markup).toContain("completed");
+    expect(markup).not.toContain("mark as complete");
+    expect(markup).toMatch(/<button[^>]*disabled[^>]*>completed<\/button>/);
   });
 
-  it("offers MARK AS COMPLETE for an available Stage", async () => {
+  it("offers mark as complete for an available Stage", async () => {
     mockGetLesson.mockResolvedValue(makeLesson({ status: "available" }));
     const markup = renderToStaticMarkup(await StagePage(params));
-    expect(markup).toContain("MARK AS COMPLETE");
+    expect(markup).toContain("mark as complete");
   });
 });

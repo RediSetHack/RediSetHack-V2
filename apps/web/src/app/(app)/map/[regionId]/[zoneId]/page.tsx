@@ -1,10 +1,10 @@
+import { Catalog, LoadError, StageStatus } from "../../catalog";
+import { Card, XPPill } from "@/components/neo";
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getRegions, getStages, getZones, type Stage } from "@/lib/api-client";
 import { isZoneCleared } from "@/lib/map-progress";
-import { Breadcrumb, Sparkle, StageNode, Window, Y2kButton } from "@/components/y2k";
-import { FeedbackState } from "@/components/y2k-dialog";
 
 export default async function ZoneStagesPage({
   params,
@@ -41,89 +41,69 @@ export default async function ZoneStagesPage({
     loadError = true;
   }
 
-  const breadcrumbItems = [
-    { label: "MAP", href: "/map" },
-    { label: regionName || "Region", href: `/map/${regionIdNumber}` },
-    { label: zoneName || "Zone" },
-  ];
-
-  if (loadError)
-    return (
-      <div className="mx-auto w-full max-w-4xl p-6">
-        <Window title={<Breadcrumb items={breadcrumbItems} />}>
-          <FeedbackState error errorMessage="Stages could not be loaded. Please try again.">
-            {null}
-          </FeedbackState>
-        </Window>
-      </div>
-    );
-
-  if (stages.length === 0) {
-    return (
-      <div className="mx-auto w-full max-w-4xl p-6">
-        <FeedbackState
-          empty
-          emptyTitle={<Breadcrumb items={breadcrumbItems} />}
-          emptyMessage="This Zone has no Stages yet."
-          emptyAction={
-            <Link href={`/map/${regionIdNumber}`}>
-              <Y2kButton variant="ghost">BACK TO ZONE LIST</Y2kButton>
-            </Link>
-          }
-        >
-          {null}
-        </FeedbackState>
-      </div>
-    );
-  }
-
-  const zoneCleared = isZoneCleared(stages);
-
+  const path = `/map/${regionIdNumber}`;
+  const title = zoneName.toLowerCase() || "zone";
   return (
-    <div className="mx-auto w-full max-w-4xl p-6">
-      <Window title={<Breadcrumb items={breadcrumbItems} />}>
-        {storyIntro && (
-          <div className="mb-4 font-body text-sm font-bold text-foreground">
-            {storyIntro}
-          </div>
-        )}
-        <ol className="flex flex-col gap-3">
-          {stages.map((stage, idx) => (
-            <li key={stage.id}>
-              <StageNode
-                stageNumber={idx + 1}
-                title={stage.title}
-                xpReward={stage.xpReward}
-                status={stage.status}
-                href={
-                  stage.status !== "locked"
-                    ? `/map/${regionIdNumber}/${zoneIdNumber}/${stage.id}`
-                    : undefined
-                }
-              />
-            </li>
-          ))}
-        </ol>
-        <div className="mt-4 font-body text-sm font-bold text-muted-foreground">
-          Finish a Stage to unlock the next one.
-        </div>
-        {zoneCleared && (
-          <div className="mt-6">
-            <Window title="ZONE CLEARED">
-              <div className="flex items-center gap-2">
-                <Sparkle size={18} />
-                <span className="font-pixel text-[12px] leading-relaxed">ZONE CLEARED</span>
-                <Sparkle size={18} />
-              </div>
-            </Window>
-          </div>
-        )}
-        <div className="mt-4">
-          <Link href={`/map/${regionIdNumber}`}>
-            <Y2kButton variant="ghost">BACK TO ZONE LIST</Y2kButton>
-          </Link>
-        </div>
-      </Window>
-    </div>
+    <Catalog
+      title={title}
+      items={[
+        { label: "map", href: "/map" },
+        { label: regionName.toLowerCase() || "region", href: path },
+        { label: title },
+      ]}
+    >
+      {loadError ? (
+        <LoadError message="Stages could not be loaded. Please try again." />
+      ) : !stages.length ? (
+        <p>This Zone has no Stages yet.</p>
+      ) : (
+        <>
+          {storyIntro && <p className="max-w-prose text-lg">{storyIntro}</p>}
+          <ol className="neo-stagger grid gap-5">
+            {stages.map((stage, index) => {
+              const locked = stage.status === "locked";
+              const content = (
+                <div className="flex flex-wrap items-center gap-4">
+                  <h2 className="w-full text-xl sm:w-auto sm:flex-1">
+                    {index + 1}. {stage.title.toLowerCase()}
+                  </h2>
+                  <StageStatus status={stage.status} />
+                  <XPPill xp={stage.xpReward} />
+                  {locked && (
+                    <span className="w-full text-(--neo-muted)">
+                      Locked — finish the previous Stage first.
+                    </span>
+                  )}
+                </div>
+              );
+              return (
+                <li key={stage.id}>
+                  {locked ? (
+                    <Card flat>{content}</Card>
+                  ) : (
+                    <Link
+                      className="neo-card neo-press block"
+                      href={`${path}/${zoneIdNumber}/${stage.id}`}
+                    >
+                      {content}
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+          {isZoneCleared(stages) ? (
+            <Card className="bg-(--neo-teal)">
+              <h2 className="text-xl">zone cleared</h2>
+            </Card>
+          ) : (
+            <p>Finish a Stage to unlock the next one.</p>
+          )}
+        </>
+      )}
+      <Link className="neo-button neo-ghost neo-press" href={path}>
+        back to zone list
+      </Link>
+    </Catalog>
   );
 }
