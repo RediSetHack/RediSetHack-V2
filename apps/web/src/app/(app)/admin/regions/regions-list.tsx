@@ -16,20 +16,25 @@ export function RegionsList() {
 
   const columns: readonly ListColumn<Region>[] = [
     { key: "name", header: "Name", sortValue: (row) => row.name, render: (row) => row.name },
-    { key: "slug", header: "Slug", sortValue: (row) => row.slug, render: (row) => <code className="font-mono text-xs">{row.slug}</code> },
+    {
+      key: "slug",
+      header: "Slug",
+      sortValue: (row) => row.slug,
+      render: (row) => <code className="font-mono text-xs">{row.slug}</code>,
+    },
     { key: "sortOrder", header: "Sort order", sortValue: (row) => row.sortOrder, render: (row) => row.sortOrder },
     { key: "zones", header: "Zones #", render: (row) => zoneCount.get(row.id) ?? 0 },
   ];
 
   return (
     <ResourceList<Region>
-      title="REGIONS.EXE"
+      title="regions"
       rows={catalog.regions}
       columns={columns}
       searchPlaceholder="Search Regions…"
       haystack={(row) => `${row.name} ${row.slug}`}
       newHref="/admin/regions/new"
-      newLabel="NEW REGION"
+      newLabel="new region"
       emptyMessage="No Regions yet — create the first one."
       loading={catalog.loading}
       error={catalog.error}

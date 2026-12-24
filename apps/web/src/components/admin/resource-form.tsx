@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Trash2 } from "lucide-react";
-import { Y2kButton, buttonClasses } from "@/components/y2k";
-import { ConfirmDialog, SaveButton, useToast } from "@/components/y2k-dialog";
+import { Button, ConfirmDialog } from "@/components/neo";
+import { useAdminToast } from "./admin-toast";
 import { DeleteMessage, FormActions, FormErrorAlert } from "@/components/admin/form-controls";
 import { API_URL, useToken } from "@/components/admin/use-catalog";
 import { useAdminAccess } from "@/components/admin/admin-access";
@@ -16,7 +16,7 @@ import { useState } from "react";
 /**
  * Drives every New/Edit admin form: field state, required-field validation,
  * the create-or-update call, API error triage into `fieldErrors` + `formError`,
- * success toast + redirect, and the Edit page's danger DELETE row.
+ * success toast + redirect, and the Edit page's danger delete row.
  *
  * `fields` is a render callback so each resource keeps its own layout while
  * sharing all the plumbing. It receives live error keys and a value setter.
@@ -46,14 +46,20 @@ export function ResourceForm({
   toInput: (values: Record<string, unknown>) => AdminInput;
   /** The resource's hub path, e.g. `/admin/regions`. */
   hub: string;
-  renderFields: (ctx: Readonly<{ values: Record<string, unknown>; set: (key: string, value: unknown) => void; errors: Record<string, string> }>) => ReactNode;
+  renderFields: (
+    ctx: Readonly<{
+      values: Record<string, unknown>;
+      set: (key: string, value: unknown) => void;
+      errors: Record<string, string>;
+    }>,
+  ) => ReactNode;
   deleteItem?: (apiUrl: string, token: string, id: number) => Promise<void>;
   /** Row name used in the delete confirm and toast; defaults to `resource`. */
   itemName?: string;
   cascadeWarning?: string;
 }>) {
   const router = useRouter();
-  const toast = useToast();
+  const toast = useAdminToast();
   const { token } = useToken();
   const { report } = useAdminAccess();
   const name = itemName ?? resource;
@@ -107,7 +113,7 @@ export function ResourceForm({
       } else {
         await updateFor(resource, API_URL, token, Number(initialValues.id), input);
       }
-      toast.push(mode === "create" ? `${resource} created.` : `${resource} saved.`);
+      toast(mode === "create" ? `${resource} created.` : `${resource} saved.`);
       router.push(hub);
       router.refresh();
     } catch (cause) {
@@ -125,12 +131,12 @@ export function ResourceForm({
     setDeleting(true);
     try {
       await deleteItem(API_URL, token, Number(initialValues.id));
-      toast.push(`${name} deleted.`);
+      toast(`${name} deleted.`);
       router.push(hub);
       router.refresh();
     } catch (cause) {
       if (report(cause)) return;
-      toast.push(cause instanceof ApiError ? cause.message : "Could not delete. Try again.", "error");
+      toast(cause instanceof ApiError ? cause.message : "Could not delete. Try again.", "error");
     } finally {
       setDeleting(false);
     }
@@ -149,33 +155,34 @@ export function ResourceForm({
       {renderFields({ values, set, errors: fieldErrors })}
 
       <FormActions>
-        <Link href={hub} className={buttonClasses("secondary")}>
-          CANCEL
+        <Link href={hub} className="neo-button neo-press neo-ghost">
+          cancel
         </Link>
-        <SaveButton type="submit" busy={busy}>SAVE</SaveButton>
+        <Button type="submit" loading={busy}>
+          save
+        </Button>
       </FormActions>
 
       {mode === "edit" && deleteItem && (
-        <div className="mt-2 flex flex-col gap-2 border-t-2 border-border pt-4">
+        <div className="mt-2 flex flex-col gap-2 border-t-2 border-(--neo-ink) pt-4">
           {cascadeWarning && (
-            <p className="flex items-center gap-2 font-body text-xs font-bold text-muted-foreground">
+            <p className="flex items-center gap-2 text-xs font-bold text-(--neo-muted)">
               <AlertTriangle aria-hidden="true" className="size-3" />
               {cascadeWarning}
             </p>
           )}
-          <Y2kButton type="button" variant="danger" onClick={() => setConfirmingDelete(true)} className="self-start">
-            <Trash2 aria-hidden="true" className="size-3" /> DELETE {resource.toUpperCase()}
-          </Y2kButton>
+          <Button type="button" variant="danger" onClick={() => setConfirmingDelete(true)} className="self-start">
+            <Trash2 aria-hidden="true" className="size-3" /> delete {resource.toLowerCase()}
+          </Button>
         </div>
       )}
 
       <ConfirmDialog
         open={confirmingDelete}
         onOpenChange={setConfirmingDelete}
-        title="Delete"
-        danger
-        confirmLabel={deleting ? "DELETING…" : "DELETE"}
-        cancelLabel="CANCEL"
+        title="delete"
+        confirmLabel={deleting ? "deleting…" : "delete"}
+        cancelLabel="cancel"
         onConfirm={() => void runDelete()}
         message={<DeleteMessage name={name} cascadeWarning={cascadeWarning} />}
       />
@@ -247,4 +254,3 @@ function updateFor(resource: string, apiUrl: string, token: string, id: number, 
   if (!updater) throw new Error(`Unknown admin resource: ${resource}`);
   return updater(apiUrl, token, id, input);
 }
-

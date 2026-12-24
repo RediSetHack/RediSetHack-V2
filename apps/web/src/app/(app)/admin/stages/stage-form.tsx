@@ -3,7 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { ResourceForm } from "@/components/admin/resource-form";
 import { EditLoadState, FormShell } from "@/components/admin/form-controls";
-import { LessonBuilder, toDraftBlocks, toLessonPayload, validateLessonBlocks, type LessonDraftBlock } from "@/components/admin/lesson-builder";
+import {
+  LessonBuilder,
+  toDraftBlocks,
+  toLessonPayload,
+  validateLessonBlocks,
+  type LessonDraftBlock,
+} from "@/components/admin/lesson-builder";
 import { API_URL, useCatalog, useToken } from "@/components/admin/use-catalog";
 import { useAdminAccess } from "@/components/admin/admin-access";
 import { ApiError, deleteAdminStage, getAdminStage } from "@/lib/api-client";
@@ -14,8 +20,12 @@ export function StageForm({ mode, id }: Readonly<{ mode: "create" | "edit"; id?:
   const { token } = auth;
   const { report } = useAdminAccess();
   const catalog = useCatalog(auth, { stages: false });
-  const [initial, setInitial] = useState<StageValues | null>(() => (mode === "create" ? stageInitial(undefined, undefined, toDraftBlocks) : null));
-  const [status, setStatus] = useState<"loading" | "not-found" | "error" | "ready">(mode === "create" ? "ready" : "loading");
+  const [initial, setInitial] = useState<StageValues | null>(() =>
+    mode === "create" ? stageInitial(undefined, undefined, toDraftBlocks) : null,
+  );
+  const [status, setStatus] = useState<"loading" | "not-found" | "error" | "ready">(
+    mode === "create" ? "ready" : "loading",
+  );
 
   useEffect(() => {
     if (mode !== "edit" || !id || !token) return;
@@ -40,7 +50,10 @@ export function StageForm({ mode, id }: Readonly<{ mode: "create" | "edit"; id?:
     };
   }, [mode, id, token, report]);
 
-  const regionName = useMemo(() => new Map(catalog.regions.map((region) => [region.id, region.name])), [catalog.regions]);
+  const regionName = useMemo(
+    () => new Map(catalog.regions.map((region) => [region.id, region.name])),
+    [catalog.regions],
+  );
   const zoneOptions = useMemo(
     () =>
       catalog.zones.map((zone) => ({
@@ -56,7 +69,7 @@ export function StageForm({ mode, id }: Readonly<{ mode: "create" | "edit"; id?:
   if (!initial) return null;
 
   return (
-    <FormShell title={mode === "create" ? "NEW_STAGE.EXE" : "EDIT_STAGE.EXE"} entityName={initial.title}>
+    <FormShell title={mode === "create" ? "new stage" : "edit stage"} entityName={initial.title}>
       <ResourceForm
         resource="Stage"
         mode={mode}
@@ -67,7 +80,9 @@ export function StageForm({ mode, id }: Readonly<{ mode: "create" | "edit"; id?:
         hub="/admin/stages"
         deleteItem={deleteAdminStage}
         itemName={initial.title || "this Stage"}
-        renderFields={makeStageFields(zoneOptions, (blocks, onChange, errors) => <LessonBuilder blocks={blocks} onChange={onChange} errors={errors} />)}
+        renderFields={makeStageFields(zoneOptions, (blocks, onChange, errors) => (
+          <LessonBuilder blocks={blocks} onChange={onChange} errors={errors} />
+        ))}
       />
     </FormShell>
   );

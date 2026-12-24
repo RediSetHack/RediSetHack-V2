@@ -1,12 +1,22 @@
 "use client";
 
-import { Y2kInput, Y2kSelect, Y2kTextarea } from "@/components/y2k";
+import { Input, Select, Textarea } from "@/components/neo";
 import { FormField } from "@/components/admin/form-controls";
 import { fieldText, nextSlug } from "@/lib/admin-helpers";
 
-export type ZoneValues = { id: number; regionId: number; name: string; slug: string; description: string; sortOrder: number };
+export type ZoneValues = {
+  id: number;
+  regionId: number;
+  name: string;
+  slug: string;
+  description: string;
+  sortOrder: number;
+};
 
-export function zoneInitial(zone?: { id: number; regionId: number; name: string; slug: string; description: string | null; sortOrder: number }, presetRegionId?: number): ZoneValues {
+export function zoneInitial(
+  zone?: { id: number; regionId: number; name: string; slug: string; description: string | null; sortOrder: number },
+  presetRegionId?: number,
+): ZoneValues {
   return {
     id: zone?.id ?? 0,
     regionId: zone?.regionId ?? presetRegionId ?? 0,
@@ -22,21 +32,31 @@ export function makeZoneFields(regionOptions: readonly { value: number; label: s
     values,
     set,
     errors,
-  }: Readonly<{ values: Record<string, unknown>; set: (key: string, value: unknown) => void; errors: Record<string, string> }>) {
+  }: Readonly<{
+    values: Record<string, unknown>;
+    set: (key: string, value: unknown) => void;
+    errors: Record<string, string>;
+  }>) {
     return (
       <div className="flex flex-col gap-4">
         <FormField id="zone-region" label="Region" required error={errors.regionId}>
-          <Y2kSelect id="zone-region" value={fieldText(values.regionId, "0")} onChange={(event) => set("regionId", Number(event.target.value))}>
+          <Select
+            label={null}
+            id="zone-region"
+            value={fieldText(values.regionId, "0")}
+            onChange={(event) => set("regionId", Number(event.target.value))}
+          >
             <option value="0">Select a Region…</option>
             {regionOptions.map((region) => (
               <option key={region.value} value={region.value}>
                 {region.label}
               </option>
             ))}
-          </Y2kSelect>
+          </Select>
         </FormField>
         <FormField id="zone-name" label="Name" required error={errors.name}>
-          <Y2kInput
+          <Input
+            label={null}
             id="zone-name"
             value={fieldText(values.name, "")}
             onChange={(event) => {
@@ -45,14 +65,36 @@ export function makeZoneFields(regionOptions: readonly { value: number; label: s
             }}
           />
         </FormField>
-        <FormField id="zone-slug" label="Slug" required error={errors.slug} hint={<span className="font-body text-xs text-muted-foreground">Unique within the Region.</span>}>
-          <Y2kInput id="zone-slug" value={fieldText(values.slug, "")} onChange={(event) => set("slug", event.target.value)} />
+        <FormField
+          id="zone-slug"
+          label="Slug"
+          required
+          error={errors.slug}
+          hint={<span className="text-xs text-(--neo-muted)">Unique within the Region.</span>}
+        >
+          <Input
+            label={null}
+            id="zone-slug"
+            value={fieldText(values.slug, "")}
+            onChange={(event) => set("slug", event.target.value)}
+          />
         </FormField>
         <FormField id="zone-description" label="Description" error={errors.description}>
-          <Y2kTextarea id="zone-description" value={fieldText(values.description, "")} onChange={(event) => set("description", event.target.value)} />
+          <Textarea
+            label={null}
+            id="zone-description"
+            value={fieldText(values.description, "")}
+            onChange={(event) => set("description", event.target.value)}
+          />
         </FormField>
         <FormField id="zone-sort" label="Sort order" error={errors.sortOrder}>
-          <Y2kInput id="zone-sort" type="number" value={Number(values.sortOrder ?? 0)} onChange={(event) => set("sortOrder", Number(event.target.value))} />
+          <Input
+            label={null}
+            id="zone-sort"
+            type="number"
+            value={Number(values.sortOrder ?? 0)}
+            onChange={(event) => set("sortOrder", Number(event.target.value))}
+          />
         </FormField>
       </div>
     );

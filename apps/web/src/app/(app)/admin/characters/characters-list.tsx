@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AvatarOrInitial } from "@/components/y2k";
+import { Avatar } from "@/components/neo";
 import { ResourceList, type ListColumn } from "@/components/admin/resource-list";
 import { API_URL } from "@/components/admin/use-catalog";
 import { deleteAdminCharacter, getCharacters, type Character } from "@/lib/api-client";
@@ -36,20 +36,25 @@ export function CharactersList() {
   }, [version]);
 
   const columns: readonly ListColumn<Character>[] = [
-    { key: "image", header: "Image", render: (row) => <AvatarOrInitial src={row.imageUrl} name={row.name} className="size-9" /> },
+    { key: "image", header: "Image", render: (row) => <Avatar src={row.imageUrl ?? undefined} name={row.name} /> },
     { key: "name", header: "Name", sortValue: (row) => row.name, render: (row) => row.name },
-    { key: "slug", header: "Slug", sortValue: (row) => row.slug, render: (row) => <code className="font-mono text-xs">{row.slug}</code> },
+    {
+      key: "slug",
+      header: "Slug",
+      sortValue: (row) => row.slug,
+      render: (row) => <code className="font-mono text-xs">{row.slug}</code>,
+    },
   ];
 
   return (
     <ResourceList<Character>
-      title="CHARACTERS.EXE"
+      title="characters"
       rows={rows}
       columns={columns}
       searchPlaceholder="Search Characters…"
       haystack={(row) => `${row.name} ${row.slug}`}
       newHref="/admin/characters/new"
-      newLabel="NEW CHARACTER"
+      newLabel="new character"
       emptyMessage="No Characters yet — create the first one."
       loading={loading}
       error={error}

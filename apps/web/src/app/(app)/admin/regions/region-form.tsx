@@ -12,7 +12,9 @@ export function RegionForm({ mode, id }: Readonly<{ mode: "create" | "edit"; id?
   const { token } = useToken();
   const { report } = useAdminAccess();
   const [initial, setInitial] = useState<RegionValues | null>(mode === "create" ? regionInitial() : null);
-  const [status, setStatus] = useState<"loading" | "not-found" | "error" | "ready">(mode === "create" ? "ready" : "loading");
+  const [status, setStatus] = useState<"loading" | "not-found" | "error" | "ready">(
+    mode === "create" ? "ready" : "loading",
+  );
 
   useEffect(() => {
     if (mode !== "edit" || !id || !token) return;
@@ -43,7 +45,7 @@ export function RegionForm({ mode, id }: Readonly<{ mode: "create" | "edit"; id?
   if (!initial) return null;
 
   return (
-    <FormShell title={mode === "create" ? "NEW_REGION.EXE" : "EDIT_REGION.EXE"} entityName={initial.name}>
+    <FormShell title={mode === "create" ? "new region" : "edit region"} entityName={initial.name}>
       <ResourceForm
         resource="Region"
         mode={mode}

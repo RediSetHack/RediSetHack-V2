@@ -2,10 +2,9 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Plus, Search, Trash2, Pencil, ChevronUp, ChevronDown } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useToast, ConfirmDialog } from "@/components/y2k-dialog";
-import { EmptyState, Table, Td, Th, Window, buttonClasses } from "@/components/y2k";
+import { Plus, Trash2, Pencil, ChevronUp, ChevronDown } from "lucide-react";
+import { useAdminToast } from "./admin-toast";
+import { Button, ConfirmDialog, Card, Table, Input, Select } from "@/components/neo";
 import { DeleteMessage } from "@/components/admin/form-controls";
 import { API_URL, useToken } from "@/components/admin/use-catalog";
 import { useAdminAccess } from "@/components/admin/admin-access";
@@ -24,7 +23,9 @@ export type ListFilter<T> = Readonly<{
   key: string;
   label: string;
   /** The dropdown's options (a Region/Zone/Stage cascade is built by the page). */
-  options: readonly { value: string; label: string }[] | ((selected: Readonly<Record<string, string>>) => readonly { value: string; label: string }[]);
+  options:
+    | readonly { value: string; label: string }[]
+    | ((selected: Readonly<Record<string, string>>) => readonly { value: string; label: string }[]);
   resetFilters?: readonly string[];
   /** `null` means the "All …" option is selected. */
   match: (row: T, value: string | null) => boolean;
@@ -91,7 +92,7 @@ export function ResourceList<T extends { id: number }>({
   onDeleted?: () => void;
   cascadeWarning?: string;
 }>) {
-  const toast = useToast();
+  const toast = useAdminToast();
   const { token } = useToken();
   const { report } = useAdminAccess();
   const [query, setQuery] = useState("");
@@ -127,13 +128,13 @@ export function ResourceList<T extends { id: number }>({
     setBusy(true);
     try {
       await deleteItem(API_URL, token, pending.id);
-      toast.push(`${deleteName(pending)} deleted.`);
+      toast(`${deleteName(pending)} deleted.`);
       onDeleted?.();
     } catch (cause) {
       // A `403` means the session lost its admin rights: the shell swaps
       // itself for the ACCESS DENIED window.
       if (report(cause)) return;
-      toast.push(cause instanceof ApiError ? cause.message : "Could not delete. Try again.", "error");
+      toast(cause instanceof ApiError ? cause.message : "Could not delete. Try again.", "error");
     } finally {
       setBusy(false);
       setPending(null);
@@ -151,38 +152,22 @@ export function ResourceList<T extends { id: number }>({
 
   let body: ReactNode;
   if (loading) {
-    body = (
-      <output className="block py-8 text-center font-pixel-lg text-xl text-muted-foreground">
-        Loading…
-      </output>
-    );
+    body = <output className="block py-8 text-center font-semibold text-xl text-(--neo-muted)">Loading…</output>;
   } else if (error) {
     body = (
-      <p role="alert" className="py-8 text-center font-body text-sm font-bold text-btn-danger">
+      <p role="alert" className="py-8 text-center text-sm font-bold text-(--neo-ink)">
         Could not load {title.toLowerCase()}. Try again.
       </p>
     );
   } else if (pageRows.length === 0) {
-    body = (
-      <EmptyState
-        title={rows.length === 0 ? emptyMessage : "No matches"}
-        action={
-          rows.length === 0 ? (
-            <Link href={newHref} className={buttonClasses("primary")}>
-              <Plus aria-hidden="true" className="size-3" />
-              {newLabel}
-            </Link>
-          ) : undefined
-        }
-      />
-    );
+    body = <p className="py-8 text-center">{rows.length === 0 ? emptyMessage : "No matches"}</p>;
   } else {
     body = (
-      <Table>
+      <Table className="[&_td:first-child]:min-w-36 text-sm tabular-nums [&_th]:whitespace-nowrap [&_td]:max-w-72 [&_td]:wrap-break-word [&_td]:px-3 [&_th]:px-3">
         <thead>
           <tr>
             {columns.map((column) => (
-              <Th key={column.key}>
+              <th scope="col" key={column.key}>
                 {column.sortValue ? (
                   <button
                     type="button"
@@ -195,36 +180,40 @@ export function ResourceList<T extends { id: number }>({
                 ) : (
                   column.header
                 )}
-              </Th>
+              </th>
             ))}
-            <Th>Actions</Th>
+            <th scope="col">Actions</th>
           </tr>
         </thead>
         <tbody>
           {pageRows.map((row) => (
-            <tr key={row.id}>
+            <tr key={row.id} className="even:bg-(--neo-page) hover:bg-(--neo-yellow)/30">
               {columns.map((column) => (
-                <Td key={column.key} className={column.className}>
+                <td key={column.key} className={column.className}>
                   {column.render(row)}
-                </Td>
+                </td>
               ))}
-              <Td>
-                <div className="flex items-center gap-2">
-                  <Link href={`${newHref.replace(/\/new$/, "")}/${row.id}`} className={buttonClasses("secondary")}>
+              <td>
+                <div className="flex items-center gap-2 whitespace-nowrap">
+                  <Link
+                    href={`${newHref.replace(/\/new$/, "")}/${row.id}`}
+                    className="neo-button neo-press neo-ghost min-h-9 px-2 py-1"
+                  >
                     <Pencil aria-hidden="true" className="size-3" />
-                    EDIT
+                    edit
                   </Link>
-                  <button
+                  <Button
+                    variant="danger"
                     type="button"
                     onClick={() => setPending(row)}
-                    className={buttonClasses("danger")}
+                    className="min-h-9 px-2 py-1"
                     aria-label={`Delete ${deleteName(row)}`}
                   >
                     <Trash2 aria-hidden="true" className="size-3" />
-                    DELETE
-                  </button>
+                    delete
+                  </Button>
                 </div>
-              </Td>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -233,81 +222,77 @@ export function ResourceList<T extends { id: number }>({
   }
 
   return (
-    <Window
-      title={title}
-      actions={
-        <Link href={newHref} className={cn(buttonClasses("primary"), "relative z-10")}>
+    <Card className="min-w-0 p-3 sm:p-5">
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl">{title}</h1>
+        <Link href={newHref} className="neo-button neo-press neo-primary text-sm">
           <Plus aria-hidden="true" className="size-3" />
           {newLabel}
         </Link>
-      }
-    >
+      </header>
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex min-w-52 flex-1 items-center gap-2 border-2 border-border bg-white px-2 shadow-[2px_2px_0_var(--border)]">
-            <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-            <span className="sr-only">{searchPlaceholder}</span>
-            <input
+        <div className="flex flex-wrap items-end gap-3 [&_.neo-field]:min-w-0 [&_.neo-field]:max-w-full">
+          <div className="min-w-0 flex-auto">
+            <Input
+              label="Search"
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
                 setPage(1);
               }}
               placeholder={searchPlaceholder}
-              className="w-full bg-transparent py-1.5 font-body text-[13px] font-bold text-foreground outline-none"
             />
-          </label>
+          </div>
           {filters.map((filter) => (
-            <label key={filter.key} className="flex flex-col gap-1">
-              <span className="font-body text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-                {filter.label}
-              </span>
-              <select
-                value={filterValues[filter.key] ?? ""}
-                onChange={(event) => {
-                  setFilterValues((prev) => {
-                    const next = { ...prev, [filter.key]: event.target.value };
-                    filter.resetFilters?.forEach((key) => { next[key] = ""; });
-                    return next;
+            <Select
+              key={filter.key}
+              label={filter.label}
+              value={filterValues[filter.key] ?? ""}
+              onChange={(event) => {
+                setFilterValues((prev) => {
+                  const next = { ...prev, [filter.key]: event.target.value };
+                  filter.resetFilters?.forEach((key) => {
+                    next[key] = "";
                   });
-                  setPage(1);
-                }}
-                className="border-2 border-border bg-white px-2 py-1.5 font-body text-[13px] font-bold text-foreground shadow-[2px_2px_0_var(--border)] outline-none"
-              >
-                <option value="">All</option>
-                {(typeof filter.options === "function" ? filter.options(filterValues) : filter.options).map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                  return next;
+                });
+                setPage(1);
+              }}
+              className="max-w-full"
+            >
+              <option value="">All</option>
+              {(typeof filter.options === "function" ? filter.options(filterValues) : filter.options).map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
           ))}
         </div>
 
         {body}
 
         {filtered.length > PAGE_SIZE && (
-          <nav aria-label="Pagination" className="flex items-center justify-center gap-3">
-            <button
+          <nav aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-3">
+            <Button
+              variant="ghost"
               type="button"
               disabled={currentPage <= 1}
               onClick={() => setPage((value) => Math.max(1, value - 1))}
-              className={cn(buttonClasses("secondary"), currentPage <= 1 && "pointer-events-none opacity-40")}
             >
-              PREVIOUS
-            </button>
-            <output className="font-pixel text-[9px] leading-relaxed">
+              previous
+            </Button>
+            <output className="font-bold text-sm leading-relaxed">
               Page {currentPage} of {totalPages}
             </output>
-            <button
+            <Button
+              variant="ghost"
               type="button"
               disabled={currentPage >= totalPages}
               onClick={() => setPage((value) => Math.min(totalPages, value + 1))}
-              className={cn(buttonClasses("secondary"), currentPage >= totalPages && "pointer-events-none opacity-40")}
             >
-              NEXT
-            </button>
+              next
+            </Button>
           </nav>
         )}
       </div>
@@ -317,20 +302,13 @@ export function ResourceList<T extends { id: number }>({
         onOpenChange={(open) => {
           if (!open) setPending(null);
         }}
-        title="Delete"
-        danger
-        confirmLabel={busy ? "DELETING…" : "DELETE"}
-        cancelLabel="CANCEL"
+        title="delete"
+        confirmLabel={busy ? "deleting…" : "delete"}
+        cancelLabel="cancel"
         onConfirm={() => void confirmDelete()}
-        message={
-          pending ? (
-            <DeleteMessage name={deleteName(pending)} cascadeWarning={cascadeWarning} />
-          ) : (
-            ""
-          )
-        }
+        message={pending ? <DeleteMessage name={deleteName(pending)} cascadeWarning={cascadeWarning} /> : ""}
       />
-    </Window>
+    </Card>
   );
 }
 

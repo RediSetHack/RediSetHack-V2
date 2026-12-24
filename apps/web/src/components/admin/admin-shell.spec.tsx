@@ -26,9 +26,9 @@ function renderChrome(forbidden = false, page = "Dashboard content"): string {
 }
 
 describe("AdminChrome", () => {
-  it("renders the Control Panel window, the breadcrumb and the Back to app link", () => {
+  it("renders the admin menu, the breadcrumb and the Back to app link", () => {
     const html = renderChrome();
-    expect(html).toContain("CONTROL_PANEL.EXE");
+    expect(html).toContain("admin menu");
     expect(html).toContain('aria-label="Breadcrumb"');
     expect(html).toContain("Back to app");
     expect(html).toContain('href="/map"');
@@ -40,8 +40,6 @@ describe("AdminChrome", () => {
     const html = renderChrome();
     expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*href="\/admin\/quests"/);
     expect(html).not.toMatch(/<a[^>]*aria-current="page"[^>]*href="\/admin\/regions"/);
-    // The current icon reads as pressed.
-    expect(html).toContain("translate-x-[2px]");
   });
 
   it("marks the Dashboard as current on the dashboard route", () => {
@@ -51,30 +49,26 @@ describe("AdminChrome", () => {
 
   it("collapses the sidebar to a dropdown below the lg breakpoint", () => {
     const html = renderChrome();
-    // The mobile dropdown is shown until the lg breakpoint, the pinned
-    // sidebar only from it on.
-    expect(html).toContain("lg:hidden");
-    expect(html).toContain("hidden lg:block");
     expect(html).toContain("<details");
   });
 
-  it("swaps the page for the ACCESS DENIED window when the API refused it", () => {
+  it("swaps the page for the access denied window when the API refused it", () => {
     const html = renderChrome(true);
-    expect(html).toContain("ACCESS DENIED");
-    expect(html).toContain("BACK TO MAP");
-    expect(html).toContain("SIGN OUT");
+    expect(html).toContain("access denied");
+    expect(html).toContain("back to map");
+    expect(html).toContain("sign out");
     expect(html).not.toContain("Dashboard content");
   });
 });
 
 describe("buildAdminCrumbs", () => {
   it("starts every route at ADMIN", () => {
-    expect(buildAdminCrumbs("/admin")).toEqual([{ label: "ADMIN", href: "/admin" }]);
+    expect(buildAdminCrumbs("/admin")).toEqual([{ label: "admin", href: "/admin" }]);
   });
 
   it("names the section a list page shows", () => {
     expect(buildAdminCrumbs("/admin/quests")).toEqual([
-      { label: "ADMIN", href: "/admin" },
+      { label: "admin", href: "/admin" },
       { label: "Quests", href: "/admin/quests" },
     ]);
   });

@@ -2,9 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Boxes, Trash2 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Window, Y2kButton, Y2kInput, Y2kSelect, Y2kTextarea, buttonClasses } from "@/components/y2k";
-import { Y2kDialog } from "@/components/y2k-dialog";
+import { Card, Button, Input, Select, Textarea, Dialog } from "@/components/neo";
 import { FormField } from "@/components/admin/form-controls";
 import { fieldText, buildLessonPayload, newId } from "@/lib/admin-helpers";
 import { ReviewLesson } from "@/app/(app)/admin/review/review-lesson";
@@ -21,13 +19,18 @@ function LanguageField({
   const id = `block-${blockKey}-language`;
   return (
     <FormField id={id} label="Language" required error={error}>
-      <Y2kSelect id={id} value={fieldText(value, "python")} onChange={(event) => onChange(event.target.value)}>
+      <Select
+        label={null}
+        id={id}
+        value={fieldText(value, "python")}
+        onChange={(event) => onChange(event.target.value)}
+      >
         {LANGUAGES.map((language) => (
           <option key={language} value={language}>
             {language}
           </option>
         ))}
-      </Y2kSelect>
+      </Select>
     </FormField>
   );
 }
@@ -62,7 +65,13 @@ export function validateLessonBlocks(blocks: readonly LessonDraftBlock[]): Recor
     }
     // The Stage editor also requires a nonblank code sample, exercise language,
     // and image URL, although the shared authoring contract permits those strings to be empty.
-    for (const field of block.type === "code" ? ["content"] : block.type === "exercise" ? ["language"] : block.type === "image" ? ["url"] : []) {
+    for (const field of block.type === "code"
+      ? ["content"]
+      : block.type === "exercise"
+        ? ["language"]
+        : block.type === "image"
+          ? ["url"]
+          : []) {
       if (!fieldText(block[field]).trim()) errors[blockErrorKey(key, field)] = "This field is required.";
     }
   }
@@ -84,13 +93,17 @@ export function toLessonPayload(blocks: readonly LessonDraftBlock[]) {
 /**
  * The Stage lesson builder: an ordered, reorderable list of block windows.
  * Blocks keep their raw record so an unrecognised future type survives
- * editing untouched. PREVIEW LESSON renders the normalized payload.
+ * editing untouched. preview lesson renders the normalized payload.
  */
 export function LessonBuilder({
   blocks,
   onChange,
   errors = {},
-}: Readonly<{ blocks: readonly LessonDraftBlock[]; onChange: (next: LessonDraftBlock[]) => void; errors?: Record<string, string> }>) {
+}: Readonly<{
+  blocks: readonly LessonDraftBlock[];
+  onChange: (next: LessonDraftBlock[]) => void;
+  errors?: Record<string, string>;
+}>) {
   const [previewOpen, setPreviewOpen] = useState(false);
 
   const patch = (key: string, next: Record<string, unknown>) =>
@@ -103,17 +116,15 @@ export function LessonBuilder({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-body text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-          Lesson content ({blocks.length} blocks)
-        </span>
-        <Y2kButton variant="secondary" onClick={() => setPreviewOpen(true)} disabled={blocks.length === 0}>
-          PREVIEW LESSON
-        </Y2kButton>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-semibold text-(--neo-muted)">Lesson content ({blocks.length} blocks)</span>
+        <Button variant="ghost" onClick={() => setPreviewOpen(true)} disabled={blocks.length === 0}>
+          preview lesson
+        </Button>
       </div>
 
       {blocks.length === 0 ? (
-        <p className="border-2 border-dashed border-border p-4 text-center font-body text-sm font-bold text-muted-foreground">
+        <p className="border-2 border-dashed border-(--neo-ink) p-4 text-center text-sm font-bold text-(--neo-muted)">
           No blocks yet — add the first one.
         </p>
       ) : (
@@ -123,25 +134,51 @@ export function LessonBuilder({
             const type = fieldText(block.type, "unknown");
             const known = (KNOWN_TYPES as readonly string[]).includes(type);
             return (
-              <li key={entry.key} className="border-2 border-border bg-window-body p-3 shadow-[2px_2px_0_var(--border)]">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="font-pixel text-[9px] leading-relaxed uppercase">{type} block</span>
-                  <div className="flex items-center gap-1">
-                    <button type="button" disabled={index === 0} onClick={() => move(index, -1)} aria-label="Move block up" className={cn(buttonClasses("secondary"), index === 0 && "pointer-events-none opacity-40")}>
+              <li
+                key={entry.key}
+                className="border-2 border-(--neo-ink) bg-(--neo-surface) p-3 rounded-(--neo-radius-md)"
+              >
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-sm leading-relaxed">{type} block</span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      type="button"
+                      disabled={index === 0}
+                      onClick={() => move(index, -1)}
+                      aria-label="Move block up"
+                    >
                       <ArrowUp aria-hidden="true" className="size-3" />
-                    </button>
-                    <button type="button" disabled={index === blocks.length - 1} onClick={() => move(index, 1)} aria-label="Move block down" className={cn(buttonClasses("secondary"), index === blocks.length - 1 && "pointer-events-none opacity-40")}>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      type="button"
+                      disabled={index === blocks.length - 1}
+                      onClick={() => move(index, 1)}
+                      aria-label="Move block down"
+                    >
                       <ArrowDown aria-hidden="true" className="size-3" />
-                    </button>
-                    <button type="button" onClick={() => onChange(blocks.filter((candidate) => candidate.key !== entry.key))} aria-label="Delete block" className={buttonClasses("danger")}>
+                    </Button>
+                    <Button
+                      variant="danger"
+                      type="button"
+                      onClick={() => onChange(blocks.filter((candidate) => candidate.key !== entry.key))}
+                      aria-label="Delete block"
+                    >
                       <Trash2 aria-hidden="true" className="size-3" />
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
                 {type === "text" && (
-                  <FormField id={`block-${entry.key}-content`} label="Content" required error={errors[blockErrorKey(entry.key, "content")]}>
-                    <Y2kTextarea
+                  <FormField
+                    id={`block-${entry.key}-content`}
+                    label="Content"
+                    required
+                    error={errors[blockErrorKey(entry.key, "content")]}
+                  >
+                    <Textarea
+                      label={null}
                       id={`block-${entry.key}-content`}
                       value={fieldText(block.content, "")}
                       onChange={(event) => patch(entry.key, { ...block, content: event.target.value })}
@@ -157,8 +194,14 @@ export function LessonBuilder({
                       error={errors[blockErrorKey(entry.key, "language")]}
                       onChange={(language) => patch(entry.key, { ...block, language })}
                     />
-                    <FormField id={`block-${entry.key}-code`} label="Code" required error={errors[blockErrorKey(entry.key, "content")]}>
-                      <Y2kTextarea
+                    <FormField
+                      id={`block-${entry.key}-code`}
+                      label="Code"
+                      required
+                      error={errors[blockErrorKey(entry.key, "content")]}
+                    >
+                      <Textarea
+                        label={null}
                         id={`block-${entry.key}-code`}
                         value={fieldText(block.content, "")}
                         onChange={(event) => patch(entry.key, { ...block, content: event.target.value })}
@@ -170,8 +213,14 @@ export function LessonBuilder({
 
                 {type === "exercise" && (
                   <>
-                    <FormField id={`block-${entry.key}-prompt`} label="Prompt" required error={errors[blockErrorKey(entry.key, "prompt")]}>
-                      <Y2kTextarea
+                    <FormField
+                      id={`block-${entry.key}-prompt`}
+                      label="Prompt"
+                      required
+                      error={errors[blockErrorKey(entry.key, "prompt")]}
+                    >
+                      <Textarea
+                        label={null}
                         id={`block-${entry.key}-prompt`}
                         value={fieldText(block.prompt, "")}
                         onChange={(event) => patch(entry.key, { ...block, prompt: event.target.value })}
@@ -184,7 +233,8 @@ export function LessonBuilder({
                       onChange={(language) => patch(entry.key, { ...block, language })}
                     />
                     <FormField id={`block-${entry.key}-starter`} label="Starter code">
-                      <Y2kTextarea
+                      <Textarea
+                        label={null}
                         id={`block-${entry.key}-starter`}
                         value={fieldText(block.starterCode, "")}
                         onChange={(event) => patch(entry.key, { ...block, starterCode: event.target.value })}
@@ -196,22 +246,35 @@ export function LessonBuilder({
 
                 {type === "image" && (
                   <>
-                    <FormField id={`block-${entry.key}-url`} label="Image URL" required error={errors[blockErrorKey(entry.key, "url")]}>
-                      <Y2kInput
+                    <FormField
+                      id={`block-${entry.key}-url`}
+                      label="Image URL"
+                      required
+                      error={errors[blockErrorKey(entry.key, "url")]}
+                    >
+                      <Input
+                        label={null}
                         id={`block-${entry.key}-url`}
                         value={fieldText(block.url, "")}
                         onChange={(event) => patch(entry.key, { ...block, url: event.target.value })}
                       />
                     </FormField>
-                    <FormField id={`block-${entry.key}-alt`} label="Alt text" required error={errors[blockErrorKey(entry.key, "alt")]}>
-                      <Y2kInput
+                    <FormField
+                      id={`block-${entry.key}-alt`}
+                      label="Alt text"
+                      required
+                      error={errors[blockErrorKey(entry.key, "alt")]}
+                    >
+                      <Input
+                        label={null}
                         id={`block-${entry.key}-alt`}
                         value={fieldText(block.alt, "")}
                         onChange={(event) => patch(entry.key, { ...block, alt: event.target.value })}
                       />
                     </FormField>
                     <FormField id={`block-${entry.key}-caption`} label="Caption">
-                      <Y2kInput
+                      <Input
+                        label={null}
                         id={`block-${entry.key}-caption`}
                         value={fieldText(block.caption, "")}
                         onChange={(event) => patch(entry.key, { ...block, caption: event.target.value })}
@@ -221,9 +284,7 @@ export function LessonBuilder({
                 )}
 
                 {!known && (
-                  <p className="font-body text-sm font-bold text-muted-foreground">
-                    Unsupported block type — preserved as-is.
-                  </p>
+                  <p className="text-sm font-bold text-(--neo-muted)">Unsupported block type — preserved as-is.</p>
                 )}
               </li>
             );
@@ -231,41 +292,42 @@ export function LessonBuilder({
         </ol>
       )}
 
-      <details className="border-2 border-border bg-window-body p-2">
-        <summary className="cursor-pointer font-body text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-          ADD BLOCK
-        </summary>
+      <details className="border-2 border-(--neo-ink) bg-(--neo-surface) p-2">
+        <summary className="cursor-pointer text-sm font-semibold text-(--neo-muted)">add block</summary>
         <div className="mt-2 flex flex-wrap gap-2">
-          <Y2kButton variant="secondary" onClick={() => add({ type: "text", content: "" } as Record<string, unknown>)}>
-            <Boxes aria-hidden="true" className="size-3" /> TEXT
-          </Y2kButton>
-          <Y2kButton variant="secondary" onClick={() => add({ type: "code", language: "python", content: "" })}>
-            CODE
-          </Y2kButton>
-          <Y2kButton variant="secondary" onClick={() => add({ type: "exercise", prompt: "", language: "python", starterCode: "" })}>
-            EXERCISE
-          </Y2kButton>
-          <Y2kButton variant="secondary" onClick={() => add({ type: "image", url: "", alt: "" })}>
-            IMAGE
-          </Y2kButton>
+          <Button variant="ghost" onClick={() => add({ type: "text", content: "" } as Record<string, unknown>)}>
+            <Boxes aria-hidden="true" className="size-3" /> text
+          </Button>
+          <Button variant="ghost" onClick={() => add({ type: "code", language: "python", content: "" })}>
+            code
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => add({ type: "exercise", prompt: "", language: "python", starterCode: "" })}
+          >
+            exercise
+          </Button>
+          <Button variant="ghost" onClick={() => add({ type: "image", url: "", alt: "" })}>
+            image
+          </Button>
         </div>
       </details>
 
-      <Y2kDialog
+      <Dialog
         open={previewOpen}
         onOpenChange={setPreviewOpen}
-        title="LESSON_PREVIEW.EXE"
-        className="max-w-xl"
+        title="lesson preview"
+
         actions={
-          <Y2kButton variant="secondary" onClick={() => setPreviewOpen(false)}>
-            CLOSE
-          </Y2kButton>
+          <Button variant="ghost" onClick={() => setPreviewOpen(false)}>
+            close
+          </Button>
         }
       >
-        <Window title="LESSON" controls={false} className="w-full">
+        <Card flat className="w-full p-3">
           <ReviewLesson blocks={previewBlocks} />
-        </Window>
-      </Y2kDialog>
+        </Card>
+      </Dialog>
     </div>
   );
 }

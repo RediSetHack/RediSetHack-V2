@@ -12,14 +12,8 @@ vi.mock("@clerk/nextjs", () => ({
 
 type DashboardCatalog = Parameters<typeof AdminDashboardView>[0]["catalog"];
 
-function renderDashboard(
-  catalog: DashboardCatalog,
-  event: DailyEvent | null = null,
-  eventError = false,
-): string {
-  return renderToStaticMarkup(
-    <AdminDashboardView catalog={catalog} event={event} eventError={eventError} />,
-  );
+function renderDashboard(catalog: DashboardCatalog, event: DailyEvent | null = null, eventError = false): string {
+  return renderToStaticMarkup(<AdminDashboardView catalog={catalog} event={event} eventError={eventError} />);
 }
 
 const catalog: DashboardCatalog = {
@@ -40,9 +34,7 @@ const TREE_LABELS = ["Linux Basics", "Shell", "Intro", "Intro Quiz"];
 
 /** The number each stat tile shows, in tile order. */
 function tileValues(html: string): string[] {
-  return [...html.matchAll(/class="font-pixel text-\[18px\] leading-relaxed text-foreground">([^<]*)</g)].map(
-    (match) => match[1]!,
-  );
+  return [...html.matchAll(/<output[^>]*>([^<]*)<\/output>/g)].map((match) => match[1]!);
 }
 
 function expectTreeLabels(html: string) {
@@ -99,7 +91,7 @@ describe("AdminDashboardView", () => {
 
   it("shows one count per catalog listing", () => {
     const html = renderDashboard(catalog);
-    expect(html).toContain("ADMIN_DASHBOARD.EXE");
+    expect(html).toContain("admin dashboard");
     expect(html).toContain(">2<"); // Regions
     expect(html).toContain(">1<"); // Zones
   });
@@ -116,10 +108,10 @@ describe("AdminDashboardView", () => {
 
   it("offers the four quick-create buttons", () => {
     const html = renderDashboard(catalog);
-    expect(html).toContain("NEW REGION");
-    expect(html).toContain("NEW STAGE");
-    expect(html).toContain("NEW QUEST");
-    expect(html).toContain("NEW BADGE");
+    expect(html).toContain("new region");
+    expect(html).toContain("new stage");
+    expect(html).toContain("new quest");
+    expect(html).toContain("new badge");
     expect(html).toContain('href="/admin/regions/new"');
     expect(html).toContain('href="/admin/stages/new"');
     expect(html).toContain('href="/admin/quests/new"');
@@ -128,7 +120,7 @@ describe("AdminDashboardView", () => {
 
   it("renders the content tree from the same catalog it counts", () => {
     const html = renderDashboard(catalog);
-    expect(html).toContain("CONTENT TREE");
+    expect(html).toContain("content tree");
     expectTreeLabels(html);
   });
 
@@ -162,14 +154,14 @@ describe("AdminDashboardView", () => {
 
   it("shows today's Event, read-only", () => {
     const html = renderDashboard(catalog, bonusEvent);
-    expect(html).toContain("TODAY&#x27;S EVENT");
-    expect(html).toContain("BONUS ×2 XP");
+    expect(html).toContain("today&#x27;s event");
+    expect(html).toContain("bonus ×2 XP");
     expect(html).toContain("Events are auto-generated — not editable.");
   });
 
   it("shows the normal day copy for a normal Event", () => {
     const html = renderDashboard(catalog, normalEvent);
-    expect(html).toContain("NORMAL DAY");
+    expect(html).toContain("normal day");
   });
 
   it("hides the Event copy when the Event failed to load", () => {
@@ -190,14 +182,7 @@ describe("dashboardTiles", () => {
 
   it("shows one tile per catalog listing, each linking to its list", () => {
     const tiles = dashboardTiles(counts, true);
-    expect(tiles.map((tile) => tile.label)).toEqual([
-      "Regions",
-      "Zones",
-      "Stages",
-      "Quests",
-      "Badges",
-      "Characters",
-    ]);
+    expect(tiles.map((tile) => tile.label)).toEqual(["Regions", "Zones", "Stages", "Quests", "Badges", "Characters"]);
     expect(tiles.map((tile) => tile.href)).toEqual([
       "/admin/regions",
       "/admin/zones",

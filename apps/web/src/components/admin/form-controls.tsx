@@ -2,11 +2,11 @@
 
 import type { ReactNode } from "react";
 import { AlertTriangle, ShieldAlert } from "lucide-react";
-import { FieldError, FieldLabel, Window, buttonClasses, SkeletonWindow } from "@/components/y2k";
+import { Button, Card, Alert } from "@/components/neo";
 import { AdminPageTitle } from "@/components/admin/admin-access";
 
 /**
- * One labeled admin form field: uppercased label, the control, then its
+ * One labeled admin form field: label, the control, then its
  * inline validation message.
  */
 export function FormField({
@@ -26,18 +26,23 @@ export function FormField({
 }>) {
   return (
     <div className="flex flex-col gap-1">
-      <FieldLabel htmlFor={id} required={required}>
+      <label className="text-sm font-bold" htmlFor={id}>
         {label}
-      </FieldLabel>
+        {required && " *"}
+      </label>
       {children}
       {hint}
-      <FieldError id={`${id}-error`}>{error}</FieldError>
+      {error && (
+        <p role="alert" id={`${id}-error`} className="text-sm font-semibold">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
 
 /**
- * The window every New/Edit page wraps its fields in. `entityName` publishes
+ * The card every New/Edit page wraps its fields in. `entityName` publishes
  * the edited item's name, so the shell's breadcrumb can read
  * `ADMIN › Quests › Edit "Intro Quiz"`.
  */
@@ -47,28 +52,29 @@ export function FormShell({
   children,
 }: Readonly<{ title: string; entityName?: string; children: ReactNode }>) {
   return (
-    <Window title={title}>
+    <Card className="p-4 sm:p-6">
+      <h1 className="mb-5 text-2xl">{title}</h1>
       {entityName ? <AdminPageTitle title={entityName} /> : null}
       {children}
-    </Window>
+    </Card>
   );
 }
 
 export function FormActions({ children }: Readonly<{ children: ReactNode }>) {
-  return <div className="flex flex-wrap justify-end gap-3 border-t-2 border-border pt-4">{children}</div>;
+  return <div className="flex flex-wrap justify-end gap-3 border-t-2 border-(--neo-ink) pt-4">{children}</div>;
 }
 
-/** Red alert window for a whole-form failure (unattributable API message). */
+/** Alert for a whole-form failure (unattributable API message). */
 export function FormErrorAlert({ message }: Readonly<{ message: string }>) {
   return (
-    <div role="alert" className="flex items-start gap-2 border-2 border-border bg-btn-danger/15 p-3">
-      <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-btn-danger" />
-      <p className="font-body text-sm font-bold text-foreground">{message}</p>
-    </div>
+    <Alert className="flex items-start gap-2">
+      <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-(--neo-ink)" />
+      <p className="text-sm font-bold text-(--neo-ink)">{message}</p>
+    </Alert>
   );
 }
 
-/** Edit-page load states: loading skeleton, not-found window, error window. */
+/** Edit-page load states: loading, missing resource, request failure. */
 export function EditLoadState({
   loading,
   notFound,
@@ -82,31 +88,34 @@ export function EditLoadState({
   resource: string;
   onRetry?: () => void;
 }>) {
-  if (loading) return <SkeletonWindow title="Loading…" />;
+  if (loading) return <output>Loading…</output>;
   if (notFound) {
     return (
-      <Window title="NOT_FOUND.EXE">
+      <Card>
         <div className="flex flex-col items-center gap-3 py-6 text-center">
-          <ShieldAlert aria-hidden="true" className="size-8 text-muted-foreground" />
-          <p className="font-pixel text-[11px] leading-relaxed text-foreground">{resource} not found</p>
-          <a href=".." className={buttonClasses("secondary")}>
-            BACK TO LIST
+          <ShieldAlert aria-hidden="true" className="size-8 text-(--neo-muted)" />
+          <p className="font-bold text-sm leading-relaxed text-(--neo-ink)">{resource} not found</p>
+          <a href=".." className="neo-button neo-press neo-ghost">
+            back to list
           </a>
         </div>
-      </Window>
+      </Card>
     );
   }
   if (error) {
     return (
-      <div role="alert" className="flex flex-col items-start gap-3 border-2 border-border bg-window-body p-4 shadow-[4px_4px_0_var(--border)]">
-        <p className="flex items-center gap-2 font-pixel-lg text-lg leading-snug text-foreground">
-          <AlertTriangle aria-hidden="true" className="size-5 shrink-0 text-btn-danger" />
+      <div
+        role="alert"
+        className="flex flex-col items-start gap-3 border-2 border-(--neo-ink) bg-(--neo-surface) p-4 rounded-(--neo-radius-md)"
+      >
+        <p className="flex items-center gap-2 font-semibold text-lg leading-snug text-(--neo-ink)">
+          <AlertTriangle aria-hidden="true" className="size-5 shrink-0 text-(--neo-ink)" />
           This {resource.toLowerCase()} could not be loaded. Try again.
         </p>
         {onRetry && (
-          <button type="button" onClick={onRetry} className={buttonClasses("primary")}>
+          <Button variant="primary" type="button" onClick={onRetry}>
             Try again
-          </button>
+          </Button>
         )}
       </div>
     );
@@ -124,7 +133,7 @@ export function DeleteMessage({ name, cascadeWarning }: Readonly<{ name: string;
     <>
       <p>{`Delete ${name}? This cannot be undone.`}</p>
       {cascadeWarning && <p className="mt-2">{cascadeWarning}</p>}
-      <p className="mt-2 text-sm text-muted-foreground">{DELETE_COPY}</p>
+      <p className="mt-2 text-sm text-(--neo-muted)">{DELETE_COPY}</p>
     </>
   );
 }

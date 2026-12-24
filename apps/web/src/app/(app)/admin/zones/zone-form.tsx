@@ -14,7 +14,9 @@ export function ZoneForm({ mode, id }: Readonly<{ mode: "create" | "edit"; id?: 
   const { report } = useAdminAccess();
   const catalog = useCatalog(auth, { stages: false });
   const [initial, setInitial] = useState<ZoneValues | null>(mode === "create" ? zoneInitial() : null);
-  const [status, setStatus] = useState<"loading" | "not-found" | "error" | "ready">(mode === "create" ? "ready" : "loading");
+  const [status, setStatus] = useState<"loading" | "not-found" | "error" | "ready">(
+    mode === "create" ? "ready" : "loading",
+  );
 
   useEffect(() => {
     if (mode !== "edit" || !id || !token) return;
@@ -50,7 +52,7 @@ export function ZoneForm({ mode, id }: Readonly<{ mode: "create" | "edit"; id?: 
   if (!initial) return null;
 
   return (
-    <FormShell title={mode === "create" ? "NEW_ZONE.EXE" : "EDIT_ZONE.EXE"} entityName={initial.name}>
+    <FormShell title={mode === "create" ? "new zone" : "edit zone"} entityName={initial.name}>
       <ResourceForm
         resource="Zone"
         mode={mode}

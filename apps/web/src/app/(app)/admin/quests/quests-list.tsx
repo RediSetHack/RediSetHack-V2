@@ -56,10 +56,30 @@ export function QuestsList() {
 
   const columns: readonly ListColumn<AdminQuestRecord>[] = [
     { key: "title", header: "Title", sortValue: (row) => row.title, render: (row) => row.title },
-    { key: "stage", header: "Stage", sortValue: (row) => stageLabel(row.stageId), render: (row) => stageLabel(row.stageId) },
-    { key: "questions", header: "Questions #", sortValue: (row) => row.questions.length, render: (row) => row.questions.length },
-    { key: "time", header: "Time limit", sortValue: (row) => row.timeLimitSeconds, render: (row) => formatMmSs(row.timeLimitSeconds) },
-    { key: "passing", header: "Passing %", sortValue: (row) => row.passingScore, render: (row) => `${row.passingScore}%` },
+    {
+      key: "stage",
+      header: "Stage",
+      sortValue: (row) => stageLabel(row.stageId),
+      render: (row) => stageLabel(row.stageId),
+    },
+    {
+      key: "questions",
+      header: "Questions #",
+      sortValue: (row) => row.questions.length,
+      render: (row) => row.questions.length,
+    },
+    {
+      key: "time",
+      header: "Time limit",
+      sortValue: (row) => row.timeLimitSeconds,
+      render: (row) => formatMmSs(row.timeLimitSeconds),
+    },
+    {
+      key: "passing",
+      header: "Passing %",
+      sortValue: (row) => row.passingScore,
+      render: (row) => `${row.passingScore}%`,
+    },
     { key: "xp", header: "XP reward", sortValue: (row) => row.xpReward, render: (row) => formatXp(row.xpReward) },
   ];
 
@@ -68,7 +88,9 @@ export function QuestsList() {
       key: "region",
       label: "Region",
       options: catalog.regions.map((region) => ({ value: String(region.id), label: region.name })),
-      match: (row, value) => value === null || catalog.zones.find((zone) => zone.id === stageInfo.zoneByStage.get(row.stageId))?.regionId === Number(value),
+      match: (row, value) =>
+        value === null ||
+        catalog.zones.find((zone) => zone.id === stageInfo.zoneByStage.get(row.stageId))?.regionId === Number(value),
     },
     {
       key: "zone",
@@ -86,14 +108,14 @@ export function QuestsList() {
 
   return (
     <ResourceList<AdminQuestRecord>
-      title="QUESTS.EXE"
+      title="quests"
       rows={rows}
       columns={columns}
       filters={filters}
       searchPlaceholder="Search Quests…"
       haystack={(row) => `${row.title} ${stageLabel(row.stageId)}`}
       newHref="/admin/quests/new"
-      newLabel="NEW QUEST"
+      newLabel="new quest"
       emptyMessage="No Quests yet — create the first one."
       loading={loading}
       error={error}
