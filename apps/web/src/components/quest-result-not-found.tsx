@@ -1,23 +1,15 @@
-"use client";
-
 import Link from "next/link";
-import { Y2kAlert } from "@/components/y2k-dialog";
-import { buttonClasses } from "@/components/y2k";
-
+import { Card } from "@/components/neo";
 export function QuestResultNotFound() {
   return (
-    <Y2kAlert
-      open
-      onOpenChange={() => {}}
-      title="RESULT NOT FOUND"
-      icon="alert"
-      actions={
-        <Link href="/quests" className={buttonClasses("primary")}>
-          Back to Quests
-        </Link>
-      }
-    >
-      This Result does not exist, or it is not available for your account.
-    </Y2kAlert>
+    <Card role="alert">
+      <h1 className="text-2xl">result not found</h1>
+      <p className="my-4">
+        This result does not exist, or it is not available for your account.
+      </p>
+      <Link href="/quests" className="neo-button neo-primary neo-press">
+        Back to quests
+      </Link>
+    </Card>
   );
 }

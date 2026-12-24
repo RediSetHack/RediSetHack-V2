@@ -28,14 +28,15 @@ import {
   type AnswerMap,
 } from "@/lib/quest-session";
 import {
-  SegmentedTracker,
-  Window,
-  XPChip,
-  Y2kButton,
-  buttonClasses,
-} from "@/components/y2k";
-import { ConfirmDialog, ErrorAlert, Y2kAlert } from "@/components/y2k-dialog";
-
+  Alert,
+  Button,
+  Card,
+  ConfirmDialog,
+  Dialog,
+  RadioCard,
+  Star,
+  Tag,
+} from "@/components/neo";
 const OPTION_LABELS = ["A", "B", "C", "D", "E", "F"];
 
 function CountdownAnnouncement({
@@ -56,12 +57,13 @@ export function SubmissionError({
   onRetry,
 }: Readonly<{ detail?: string | null; onRetry: () => void }>) {
   return (
-    <ErrorAlert
-      message={SUBMIT_ERROR_MESSAGE}
-      detail={submitErrorDetail(detail)}
-      onRetry={onRetry}
-      retryLabel="RETRY"
-    />
+    <Alert>
+      <p>{SUBMIT_ERROR_MESSAGE}</p>
+      <p>{submitErrorDetail(detail)}</p>
+      <Button className="mt-3" onClick={onRetry}>
+        Retry
+      </Button>
+    </Alert>
   );
 }
 
@@ -73,77 +75,66 @@ export function SubmissionResult({
   const summary = questResultSummary(result);
   return (
     <div className="space-y-4" aria-live="polite">
-      <Window title={`${title} — RESULT`}>
-        <h1 className="font-pixel text-lg leading-relaxed text-foreground">
-          {summary.headline}
-        </h1>
-        <p className="mt-3 font-pixel-lg text-xl text-foreground">
-          {summary.score}
-        </p>
+      <Card className="relative pr-16">
+        <Star className="absolute top-2 right-2 size-12" />
+        <p className="mb-2 font-semibold">{title}</p>
+        <h1 className="text-3xl">{summary.headline}</h1>
+        <p className="mt-3 font-extrabold text-xl">{summary.score}</p>
         {summary.note && (
-          <p className="mt-2 font-body text-xs font-bold text-muted-foreground">
+          <p className="mt-2 text-xs font-bold text-(--neo-muted)">
             {summary.note}
           </p>
         )}
-      </Window>
+      </Card>
 
-      <Window title="XP">
-        <div className="flex flex-wrap items-center gap-3">
-          {result.xpAwarded > 0 ? (
-            <>
-              <XPChip xp={result.xpAwarded} />
-              <span className="font-pixel-lg text-xl text-foreground">
-                +{formatXp(result.xpAwarded)} awarded
-              </span>
-            </>
-          ) : (
-            <span className="font-pixel-lg text-xl text-foreground">
-              No XP awarded
-            </span>
-          )}
-        </div>
-        <p className="mt-2 font-body text-xs font-bold text-muted-foreground">
+      <Card flat>
+        <p className="text-xl font-extrabold">
+          {result.xpAwarded > 0
+            ? `+${formatXp(result.xpAwarded)} awarded`
+            : "No XP awarded"}
+        </p>
+        <p className="mt-2 text-xs font-bold text-(--neo-muted)">
           XP is only awarded the first time you pass a Quest — retaking a Quest
           you&apos;ve already passed is free to do, but won&apos;t earn XP
           again.
         </p>
-      </Window>
+      </Card>
 
-      <Window title="BADGES EARNED">
+      <Card flat>
+        <h2 className="mb-3 text-xl">badges earned</h2>
         {result.badgesEarned.length > 0 ? (
           <ul className="space-y-2">
             {result.badgesEarned.map((badge) => (
-              <li
-                key={badge.id}
-                className="flex items-center gap-2 border-2 border-border bg-window-body px-2 py-1 font-body text-sm font-bold text-foreground shadow-[2px_2px_0_var(--border)]"
-              >
-                {badge.name}
-                {badge.awardCount > 1 ? ` ×${badge.awardCount}` : ""}
+              <li key={badge.id}>
+                <Tag>
+                  {badge.name}
+                  {badge.awardCount > 1 ? ` ×${badge.awardCount}` : ""}
+                </Tag>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="font-body text-sm font-bold text-muted-foreground">
+          <p className="text-sm font-bold text-(--neo-muted)">
             No badges earned.
           </p>
         )}
-      </Window>
+      </Card>
 
       <div className="flex flex-wrap gap-2">
         <Link
           href={`/quests/results/${result.resultId}`}
-          className={buttonClasses("primary")}
+          className="neo-button neo-primary neo-press"
         >
-          REVIEW YOUR ANSWERS
+          Review your answers
         </Link>
         <Link
           href={`/quests/${questId}/session`}
-          className={buttonClasses("secondary")}
+          className="neo-button neo-ghost neo-press"
         >
-          RETAKE QUEST
+          Retake quest
         </Link>
-        <Link href="/quests" className={buttonClasses("ghost")}>
-          BACK TO QUESTS
+        <Link href="/quests" className="neo-button neo-ghost neo-press">
+          Back to quests
         </Link>
       </div>
     </div>
@@ -213,9 +204,7 @@ export function QuestSessionRunner({
       // The "submitting…" dialog must not sit on top of the retry path once
       // the automatic submission has failed.
       setTimesUpOpen(false);
-      setSubmitError(
-        err instanceof Error ? err.message : SUBMIT_ERROR_MESSAGE,
-      );
+      setSubmitError(err instanceof Error ? err.message : SUBMIT_ERROR_MESSAGE);
     } finally {
       setIsSubmitting(false);
     }
@@ -276,44 +265,68 @@ export function QuestSessionRunner({
     <div className="space-y-4">
       <CountdownAnnouncement announcement={announcement} />
 
-      <Window title={session.title}>
+      <Card className="p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="font-body text-sm font-bold text-foreground">
-            Question {index + 1} of {total} · {answeredCount} answered
-          </p>
-          <p
+          <div>
+            <h1 className="text-2xl">{session.title}</h1>
+            <p>
+              Question {index + 1} of {total} · {answeredCount} answered
+            </p>
+          </div>
+          <div
+            role="timer"
             className={cn(
-              "inline-flex items-center gap-2 border-2 border-border px-2 py-1 font-pixel text-[9px] leading-relaxed tabular-nums",
-              danger
-                ? "bg-btn-danger text-white y2k-danger-pulse"
-                : "bg-window-body text-foreground",
+              "min-h-24 min-w-42 rounded-(--neo-radius-md) border-2 border-(--neo-ink) px-3 py-2 font-bold",
+              danger ? "bg-(--neo-pink)" : "bg-(--neo-yellow)",
             )}
           >
-            Time remaining: {formatCountdown(remaining)}
-          </p>
+            <span className="block text-sm">Time remaining:</span>
+            <strong className="text-3xl tabular-nums">
+              {formatCountdown(remaining)}
+            </strong>
+            {danger && (
+              <span className="block text-sm">Time is running out</span>
+            )}
+          </div>
         </div>
-        <p className="mt-3 font-body text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-          Quest progress — pick a number to jump
+        <p className="mt-4 mb-2 text-sm">
+          Pick a number to jump to a question.
         </p>
-        <div className="mt-1">
-          <SegmentedTracker
-            total={total}
-            current={index}
-            answered={answeredSet}
-            onSelect={(i) => setIndex(i)}
-          />
-        </div>
-      </Window>
-
+        <ol aria-label="Question tracker" className="flex flex-wrap gap-3">
+          {session.questions.map((q, i) => {
+            const state =
+              i === index
+                ? "current"
+                : answeredSet.has(i)
+                  ? "answered"
+                  : "unanswered";
+            return (
+              <li key={q.id}>
+                <Button
+                  variant={i === index ? "primary" : "ghost"}
+                  className={cn(
+                    "min-w-11 px-2",
+                    state === "answered" && "bg-(--neo-teal)",
+                  )}
+                  aria-label={`Question ${i + 1}: ${state}`}
+                  aria-current={i === index ? "step" : undefined}
+                  onClick={() => setIndex(i)}
+                >
+                  {i + 1}
+                  {answeredSet.has(i) && " ✓"}
+                </Button>
+              </li>
+            );
+          })}
+        </ol>
+      </Card>
       {question && (
-        <Window title={`QUESTION ${index + 1}`}>
-          <fieldset>
-            <legend className="font-body text-base font-bold text-foreground">
-              {question.prompt}
-            </legend>
+        <Card flat className="p-4 sm:p-6">
+          <fieldset className="min-w-0">
+            <legend className="text-xl font-bold">{question.prompt}</legend>
             {(Boolean(question.difficulty) ||
               (question.competencies?.length ?? 0) > 0) && (
-              <div className="mt-2 font-body text-xs font-bold text-muted-foreground">
+              <div className="mt-2 text-xs font-bold text-(--neo-muted)">
                 {question.difficulty && (
                   <p>Difficulty: {question.difficulty}</p>
                 )}
@@ -322,43 +335,34 @@ export function QuestSessionRunner({
                 ))}
               </div>
             )}
-            <div className="mt-4 space-y-2">
+            <div className="mt-4 space-y-4">
               {question.options.map((option, optionIndex) => {
                 const selected = answers[question.id] === option.id;
                 return (
-                  <label
+                  <RadioCard
                     key={option.id}
-                    className={cn(
-                      "flex cursor-pointer items-center gap-3 border-2 border-border bg-white p-3 transition-[filter] duration-[80ms] hover:brightness-[1.03]",
-                      selected
-                        ? "border-accent shadow-[3px_3px_0_var(--accent)]"
-                        : "shadow-[3px_3px_0_var(--border)]",
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name={`question-${question.id}`}
-                      value={option.id}
-                      checked={selected}
-                      onChange={() =>
-                        setAnswers((prev) =>
-                          accumulateAnswer(prev, question.id, option.id),
-                        )
-                      }
-                      className="sr-only"
-                    />
-                    <span className="flex size-6 shrink-0 items-center justify-center border-2 border-border bg-title-bar font-pixel text-[9px]">
-                      {OPTION_LABELS[optionIndex] ?? optionIndex + 1}
-                    </span>
-                    <span className="font-body text-sm font-bold text-foreground">
-                      {option.text}
-                    </span>
-                  </label>
+                    className="w-full justify-start text-left [&_input]:shrink-0"
+                    label={
+                      <span>
+                        {OPTION_LABELS[optionIndex] ?? optionIndex + 1}.{" "}
+                        {option.text}
+                        {selected && <strong> ✓ Selected</strong>}
+                      </span>
+                    }
+                    name={`question-${question.id}`}
+                    value={option.id}
+                    checked={selected}
+                    onChange={() =>
+                      setAnswers((prev) =>
+                        accumulateAnswer(prev, question.id, option.id),
+                      )
+                    }
+                  />
                 );
               })}
             </div>
           </fieldset>
-        </Window>
+        </Card>
       )}
 
       {submitError && (
@@ -367,49 +371,48 @@ export function QuestSessionRunner({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2">
-          <Y2kButton
-            variant="secondary"
+          <Button
+            variant="ghost"
             onClick={() => setIndex((i) => Math.max(0, i - 1))}
             disabled={index === 0}
           >
-            PREVIOUS
-          </Y2kButton>
-          <Y2kButton
-            variant="secondary"
+            Previous
+          </Button>
+          <Button
+            variant="ghost"
             onClick={() => setIndex((i) => Math.min(total - 1, i + 1))}
             disabled={index === total - 1}
           >
-            NEXT
-          </Y2kButton>
+            Next
+          </Button>
         </div>
-        <Y2kButton
+        <Button
           onClick={() =>
             unansweredCount > 0 ? setConfirmSubmitOpen(true) : void doSubmit()
           }
           disabled={isSubmitting}
         >
-          {isSubmitting ? "SUBMITTING…" : "SUBMIT QUEST"}
-        </Y2kButton>
+          {isSubmitting ? "Submitting…" : "Submit quest"}
+        </Button>
       </div>
 
       <ConfirmDialog
         open={confirmSubmitOpen}
         onOpenChange={setConfirmSubmitOpen}
-        title="Submit Quest?"
+        title="submit quest?"
         message={unansweredSubmitMessage(unansweredCount)}
-        confirmLabel="SUBMIT"
-        cancelLabel="CANCEL"
+        confirmLabel="Submit"
+        cancelLabel="Cancel"
         onConfirm={() => void doSubmit()}
       />
 
-      <Y2kAlert
+      <Dialog
         open={timesUpOpen}
         onOpenChange={setTimesUpOpen}
-        title="TIME'S UP"
-        icon="alert"
+        title="time's up"
       >
-        TIME&apos;S UP — submitting your answers…
-      </Y2kAlert>
+        Submitting your answers…
+      </Dialog>
     </div>
   );
 }

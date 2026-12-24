@@ -1,7 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { notFound } from "next/navigation";
 import { QuestSessionRunner } from "@/components/quest-session-runner";
-import { ErrorAlert } from "@/components/y2k-dialog";
+import { Alert } from "@/components/neo";
 import { ApiError, startQuestSession } from "@/lib/api-client";
 
 // The parent (app)/layout.tsx already redirects unauthenticated learners to
@@ -33,21 +33,23 @@ export default async function QuestSessionPage({
       notFound();
     }
     return (
-      <div className="mx-auto w-full max-w-2xl flex-1 p-6 sm:p-10">
-        <ErrorAlert
-          message={
-            error instanceof ApiError && error.status === 403
-              ? error.message
-              : "This Quest could not be started. Please try again later."
-          }
-        />
+      <div className="mx-auto w-full max-w-2xl flex-1 neo-page min-w-0 wrap-anywhere p-4 sm:p-10">
+        <Alert>
+          {error instanceof ApiError && error.status === 403
+            ? error.message
+            : "This Quest could not be started. Please try again later."}
+        </Alert>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl flex-1 p-6 sm:p-10">
-      <QuestSessionRunner questId={questIdNumber} session={session} apiUrl={apiUrl} />
+    <div className="mx-auto w-full max-w-2xl flex-1 neo-page min-w-0 wrap-anywhere p-4 sm:p-10">
+      <QuestSessionRunner
+        questId={questIdNumber}
+        session={session}
+        apiUrl={apiUrl}
+      />
     </div>
   );
 }
