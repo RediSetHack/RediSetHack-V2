@@ -24,7 +24,7 @@ export function PublicPage({
   header?: boolean;
 }) {
   return (
-    <div className="neo-page public-page relative isolate flex min-h-screen flex-col">
+    <div className="neo-page relative isolate flex min-h-screen flex-col">
       <Decorations />
       {header && <MinimalHeader />}
       <main className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-4 py-12 wrap-anywhere">

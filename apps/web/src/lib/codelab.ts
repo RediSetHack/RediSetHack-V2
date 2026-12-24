@@ -1,6 +1,6 @@
 import type { Language } from "@repo/contracts";
 
-/** The five languages the Codelab offers, in PAGES.md §12 order. */
+/** The five languages the Codelab offers. */
 export const CODELAB_LANGUAGES: readonly {
   readonly id: Language;
   readonly label: string;

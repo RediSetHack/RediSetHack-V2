@@ -24,8 +24,6 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
     );
   }
 
-  // Admin-only surface: the Control Panel replaces the page area with its own
-  // chrome — the sidebar, the title-bar breadcrumb and the shared admin state
-  // that turns a `403` from the API into the ACCESS DENIED window.
+  // AdminShell provides navigation and handles 403 responses from the API.
   return <AdminShell>{children}</AdminShell>;
 }

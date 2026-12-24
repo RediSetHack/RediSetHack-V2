@@ -1,6 +1,6 @@
 import type { Quest, Region, Stage, Zone } from "@/lib/api-client";
 
-/** The four levels of the admin content tree, per PAGES.md §15.2. */
+/** The four levels of the admin content tree. */
 export type ContentKind = "region" | "zone" | "stage" | "quest";
 
 export type ContentNode = Readonly<{

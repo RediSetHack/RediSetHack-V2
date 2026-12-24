@@ -15,10 +15,10 @@ describe("ApplicationCard", () => {
         onDecide={vi.fn()}
       />,
     );
-    expect(html).toContain("Ada");
+    expect(html).toMatch(/<h2 class="[^"]*\bnormal-case\b[^"]*">Ada<\/h2>/);
     expect(html).toContain("ada@example.test");
     expect(html).toContain("I teach Python.");
-    expect(html).toContain("APPROVE");
-    expect(html).toContain("REJECT");
+    expect(html).toMatch(/approve<\/button>/);
+    expect(html).toMatch(/reject<\/button>/);
   });
 });
