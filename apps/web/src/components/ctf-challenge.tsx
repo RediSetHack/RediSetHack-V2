@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { Check, Download, Flag, X } from "lucide-react";
+import { Check, Download, X } from "lucide-react";
 import {
   ApiError,
   getCtfArtifact,
@@ -12,10 +12,11 @@ import {
   type CtfChallenge,
 } from "@/lib/api-client";
 import { artifactFileName, flagVerdict } from "@/lib/ctf";
-import { CtfChallengeFacts } from "@/components/ctf-challenge-facts";
-import { StatusChip, Window, Y2kButton, Y2kInput } from "@/components/y2k";
-import { FeedbackState } from "@/components/y2k-dialog";
-
+import {
+  ChallengeStatus,
+  CtfChallengeFacts,
+} from "@/components/ctf-challenge-facts";
+import { Alert, Button, Card, Input } from "@/components/neo";
 /** Saves the artifact to the learner's machine. */
 function downloadArtifact(name: string, content: string) {
   const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
@@ -29,12 +30,17 @@ function downloadArtifact(name: string, content: string) {
   URL.revokeObjectURL(url);
 }
 
-export function CtfChallengeView({ apiUrl, challengeId }: Readonly<{ apiUrl: string; challengeId: number }>) {
+export function CtfChallengeView({
+  apiUrl,
+  challengeId,
+}: Readonly<{ apiUrl: string; challengeId: number }>) {
   const { getToken } = useAuth();
   const [challenge, setChallenge] = useState<CtfChallenge | null>(null);
   const [artifact, setArtifact] = useState<CtfArtifact | null>(null);
   const [flag, setFlag] = useState("");
-  const [verdict, setVerdict] = useState<ReturnType<typeof flagVerdict> | null>(null);
+  const [verdict, setVerdict] = useState<ReturnType<typeof flagVerdict> | null>(
+    null,
+  );
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -43,11 +49,18 @@ export function CtfChallengeView({ apiUrl, challengeId }: Readonly<{ apiUrl: str
     void (async () => {
       try {
         const token = (await getToken()) ?? "";
-        const [c, a] = await Promise.all([getCtfChallenge(apiUrl, token, challengeId), getCtfArtifact(apiUrl, token, challengeId)]);
+        const [c, a] = await Promise.all([
+          getCtfChallenge(apiUrl, token, challengeId),
+          getCtfArtifact(apiUrl, token, challengeId),
+        ]);
         setChallenge(c);
         setArtifact(a);
       } catch (e) {
-        setLoadError(e instanceof ApiError && e.status === 403 ? "This challenge is locked until you finish the earlier Stage." : "Could not load this challenge.");
+        setLoadError(
+          e instanceof ApiError && e.status === 403
+            ? "This challenge is locked until you finish the earlier Stage."
+            : "Could not load this challenge.",
+        );
       }
     })();
   }, [apiUrl, challengeId, getToken]);
@@ -58,87 +71,78 @@ export function CtfChallengeView({ apiUrl, challengeId }: Readonly<{ apiUrl: str
     setSubmitError(null);
     setSubmitting(true);
     try {
-      const result = await submitCtfFlag(apiUrl, (await getToken()) ?? "", challengeId, flag);
+      const result = await submitCtfFlag(
+        apiUrl,
+        (await getToken()) ?? "",
+        challengeId,
+        flag,
+      );
       setVerdict(flagVerdict(result));
       if (result.correct) setChallenge((c) => (c ? { ...c, solved: true } : c));
     } catch (e) {
-      setSubmitError(e instanceof ApiError && e.status === 429 ? e.message : "Could not submit the flag.");
+      setSubmitError(
+        e instanceof ApiError && e.status === 429
+          ? e.message
+          : "Could not submit the flag.",
+      );
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (loadError) {
-    return (
-      <FeedbackState error errorMessage={loadError}>
-        {null}
-      </FeedbackState>
-    );
-  }
-
-  if (!challenge || !artifact) {
-    return (
-      <FeedbackState
-        loading
-        loadingTitle="CTF.EXE"
-        loadingLabel="Loading challenge"
-      >
-        {null}
-      </FeedbackState>
-    );
-  }
-
+  if (loadError) return <Alert>{loadError}</Alert>;
+  if (!challenge || !artifact)
+    return <Card role="status">Loading challenge…</Card>;
   return (
-    <div className="space-y-4">
-      <Window
-        title={challenge.title}
-        actions={
-          challenge.solved ? (
-            <StatusChip status="solved" />
-          ) : (
-            <StatusChip status="not-taken" label="Unsolved" />
-          )
-        }
-      >
+    <div className="space-y-5">
+      <Card className="space-y-4 wrap-anywhere">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl">{challenge.title}</h1>
+          <ChallengeStatus solved={challenge.solved} />
+        </header>
         <CtfChallengeFacts challenge={challenge} />
-        <p className="mt-3 font-body text-sm font-bold text-foreground">{challenge.brief}</p>
-      </Window>
-
-      <Window
-        title={artifact.name}
-        actions={
-          <Y2kButton
-            variant="secondary"
+        <p>{challenge.brief}</p>
+      </Card>
+      <Card className="space-y-4">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl">artifact</h2>
+          <Button
+            variant="ghost"
             onClick={() => downloadArtifact(artifact.name, artifact.content)}
           >
-            <Download aria-hidden="true" className="size-3" /> DOWNLOAD
-          </Y2kButton>
-        }
-      >
-        <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-sm text-foreground">{artifact.content}</pre>
-      </Window>
-
-      <Window title="FLAG SUBMISSION">
-        <form onSubmit={onSubmit} className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-1 items-center gap-2">
-            <Flag aria-hidden="true" className="size-4" />
-            <Y2kInput
-              aria-label="Flag"
+            <Download aria-hidden="true" className="size-4" />
+            download
+          </Button>
+        </header>
+        <p className="wrap-anywhere [font-family:ui-monospace,monospace] text-sm font-bold">
+          {artifact.name}
+        </p>
+        <pre className="overflow-x-auto whitespace-pre-wrap [font-family:ui-monospace,monospace] text-sm">
+          {artifact.content}
+        </pre>
+      </Card>
+      <Card className="space-y-4">
+        <h2 className="text-xl">flag submission</h2>
+        <form
+          onSubmit={onSubmit}
+          className="flex flex-col gap-4 sm:flex-row sm:items-end"
+        >
+          <div className="min-w-0 flex-1">
+            <Input
+              label="Flag"
               value={flag}
               onChange={(e) => setFlag(e.target.value)}
               maxLength={200}
               placeholder="RSH{...}"
-              className="flex-1"
+              className="[font-family:ui-monospace,monospace]"
             />
           </div>
-          <Y2kButton type="submit" disabled={flag.trim() === "" || submitting}>
-            {submitting ? "SUBMITTING…" : "SUBMIT"}
-          </Y2kButton>
+          <Button type="submit" disabled={!flag.trim() || submitting}>
+            {submitting ? "submitting…" : "submit"}
+          </Button>
         </form>
         {verdict && (
-          <output
-            className={`mt-3 flex items-start gap-2 font-body text-sm font-bold ${verdict.tone === "success" ? "text-success" : "text-btn-danger"}`}
-          >
+          <output className="flex items-start gap-2 font-bold">
             {verdict.tone === "success" ? (
               <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             ) : (
@@ -147,12 +151,8 @@ export function CtfChallengeView({ apiUrl, challengeId }: Readonly<{ apiUrl: str
             {verdict.message}
           </output>
         )}
-        {submitError && (
-          <p role="alert" className="mt-3 font-body text-sm font-bold text-btn-danger">
-            {submitError}
-          </p>
-        )}
-      </Window>
+        {submitError && <Alert>{submitError}</Alert>}
+      </Card>
     </div>
   );
 }

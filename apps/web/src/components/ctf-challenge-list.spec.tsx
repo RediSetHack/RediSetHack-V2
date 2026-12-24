@@ -22,7 +22,7 @@ function makeChallenge(overrides: Partial<CtfSummary> = {}): CtfSummary {
 }
 
 describe("CTF challenge list", () => {
-  it("shows every challenge in its own window with category, difficulty and XP", () => {
+  it("shows every challenge with category, difficulty and XP", () => {
     const markup = renderToStaticMarkup(
       <CtfChallengeList error={false} challenges={[makeChallenge()]} />,
     );
@@ -36,7 +36,10 @@ describe("CTF challenge list", () => {
 
   it("marks a solved challenge with the Solved chip", () => {
     const markup = renderToStaticMarkup(
-      <CtfChallengeList error={false} challenges={[makeChallenge({ solved: true })]} />,
+      <CtfChallengeList
+        error={false}
+        challenges={[makeChallenge({ solved: true })]}
+      />,
     );
 
     expect(markup).toContain("Solved");
@@ -53,11 +56,14 @@ describe("CTF challenge list", () => {
 
   it("links every challenge to its view", () => {
     const markup = renderToStaticMarkup(
-      <CtfChallengeList error={false} challenges={[makeChallenge({ id: 4 })]} />,
+      <CtfChallengeList
+        error={false}
+        challenges={[makeChallenge({ id: 4 })]}
+      />,
     );
 
     expect(markup).toContain('href="/ctf?challenge=4"');
-    expect(markup).toContain("OPEN CHALLENGE");
+    expect(markup).toContain("open challenge");
   });
 });
 
@@ -77,8 +83,7 @@ describe("CTF list states", () => {
       <CtfChallengeList error={true} challenges={null} />,
     );
 
-    expect(markup).toContain(
-      "Challenges could not be loaded. Please try again later.",
-    );
+    expect(markup).toContain("Challenges could not be loaded.");
+    expect(markup).toContain(">try again</button>");
   });
 });

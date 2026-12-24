@@ -24,24 +24,23 @@ import {
   starterFor,
   type SessionStarter,
 } from "@/lib/codelab";
-import { ConfirmDialog, ErrorAlert, Y2kAlert } from "@/components/y2k-dialog";
 import {
-  FieldLabel,
+  Alert,
+  Button,
+  Card,
+  ConfirmDialog,
+  Dialog,
   Progress,
-  Window,
-  XPChip,
-  Y2kButton,
-  Y2kSelect,
-  Y2kTextarea,
-  buttonClasses,
-} from "@/components/y2k";
+  Select,
+  Textarea,
+  XPPill,
+} from "@/components/neo";
 
 /** The editor's line box — the gutter and the textarea share it so the
  *  numbers stay aligned with the code. */
 const LINE_HEIGHT_PX = 24;
 /** Textarea padding (8px top + 8px bottom). */
 const EDITOR_PADDING_PX = 16;
-/** PAGES.md §12: the code editor is at least 256px high. */
 const MIN_EDITOR_HEIGHT_PX = 256;
 /** Past this the editor scrolls instead of growing further. */
 const MAX_EDITOR_HEIGHT_PX = 640;
@@ -82,17 +81,20 @@ export function CodeEditor({
   );
   const height = Math.min(
     MAX_EDITOR_HEIGHT_PX,
-    Math.max(MIN_EDITOR_HEIGHT_PX, lineCount * LINE_HEIGHT_PX + EDITOR_PADDING_PX),
+    Math.max(
+      MIN_EDITOR_HEIGHT_PX,
+      lineCount * LINE_HEIGHT_PX + EDITOR_PADDING_PX,
+    ),
   );
 
   return (
-    <div className="flex border-2 border-border bg-white shadow-[2px_2px_0_var(--border)] focus-within:shadow-[2px_2px_0_var(--sparkle)]">
+    <div className="neo-control flex overflow-hidden p-0 focus-within:outline-3 focus-within:outline-(--neo-ink) focus-within:outline-offset-4">
       <div
         ref={gutterRef}
         aria-hidden="true"
         data-testid="code-gutter"
         style={{ height: `${height}px` }}
-        className="w-12 shrink-0 overflow-hidden border-r-2 border-border bg-title-bar py-2 pr-2 text-right font-mono text-sm leading-6 text-muted-foreground select-none"
+        className="w-12 shrink-0 overflow-hidden [border-right:var(--neo-border)] bg-(--neo-lavender) py-2 pr-2 text-right [font-family:ui-monospace,monospace] text-sm leading-6 select-none"
       >
         {Array.from({ length: lineCount }, (_, index) => (
           <div key={index} className="leading-6">
@@ -113,54 +115,53 @@ export function CodeEditor({
         spellCheck={false}
         wrap="off"
         style={{ height: `${height}px` }}
-        className="min-h-64 w-full resize-none bg-white px-3 py-2 font-mono text-sm leading-6 text-foreground outline-none"
+        className="min-h-64 w-full resize-none min-w-0 bg-(--neo-surface) px-3 py-2 [font-family:ui-monospace,monospace] text-sm leading-6 outline-none"
       />
     </div>
   );
 }
 
 /**
- * The output window: its header says how the run went, its body carries
+ * The output panel: its header says how the run went, its body carries
  * stdout and stderr. stderr carries the danger colour.
  */
-export function OutputWindow({
+export function OutputPanel({
   result,
   learnerElapsedTimeMs,
 }: Readonly<{ result: CodeExecutionResult; learnerElapsedTimeMs: number }>) {
   const empty = !hasExecutionOutput(result);
 
   return (
-    <Window
-      title={executionStatusLabel(result)}
-      bodyClassName="space-y-2 font-mono text-sm"
-    >
-      <div className="font-body text-xs font-bold text-muted-foreground">
+    <Card className="space-y-2 text-sm">
+      <h2 className="text-xl">output</h2>
+      <p className="font-bold">{executionStatusLabel(result)}</p>
+      <div className="text-sm font-bold text-(--neo-muted)">
         Request: {result.requestDurationMs}ms · Total: {learnerElapsedTimeMs}ms
       </div>
       {empty && (
-        <p className="font-body text-sm font-bold text-muted-foreground">
+        <p className="text-sm font-bold text-(--neo-muted)">
           Program produced no output.
         </p>
       )}
       {result.stdout.length > 0 && (
-        <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-sm text-foreground">
+        <pre className="overflow-x-auto whitespace-pre-wrap [font-family:ui-monospace,monospace] text-sm">
           {result.stdout}
         </pre>
       )}
       {result.stderr.length > 0 && (
-        <pre
-          role="alert"
-          className="overflow-x-auto whitespace-pre-wrap font-mono text-sm text-btn-danger"
-        >
-          {result.stderr}
-        </pre>
+        <Alert>
+          <strong>Standard error</strong>
+          <pre className="overflow-x-auto whitespace-pre-wrap [font-family:ui-monospace,monospace] text-sm">
+            {result.stderr}
+          </pre>
+        </Alert>
       )}
-    </Window>
+    </Card>
   );
 }
 
 /**
- * RUN / SUBMIT / RESET and the marching bar. Split out from the editor so
+ * Execution controls and progress. Split out from the editor so
  * the busy state can be rendered — and asserted — on its own.
  */
 export function RunControls({
@@ -179,27 +180,27 @@ export function RunControls({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <Y2kButton onClick={onRun} disabled={isRunning}>
-          {isRunning ? "RUNNING…" : "RUN"}
-        </Y2kButton>
+        <Button onClick={onRun} disabled={isRunning}>
+          {isRunning ? "running…" : "run"}
+        </Button>
         {canSubmit && (
-          <Y2kButton onClick={onSubmit} disabled={isRunning}>
-            SUBMIT FOR GRADING
-          </Y2kButton>
+          <Button onClick={onSubmit} disabled={isRunning}>
+            submit for grading
+          </Button>
         )}
         {/* Reset is blocked while a run is in flight: swapping the code under a
             running program would leave the output describing code that is no
             longer on screen. */}
-        <Y2kButton variant="secondary" onClick={onReset} disabled={isRunning}>
-          RESET
-        </Y2kButton>
+        <Button variant="ghost" onClick={onReset} disabled={isRunning}>
+          reset
+        </Button>
       </div>
       {/* The live region stays mounted so the change to "running" is announced. */}
       <div aria-live="polite" className="space-y-1">
         {isRunning && (
           <>
-            <Progress indeterminate label="Running your code" />
-            <p className="font-body text-xs font-bold text-muted-foreground">
+            <Progress label="Running your code" />
+            <p className="text-sm font-bold text-(--neo-muted)">
               Running your code…
             </p>
           </>
@@ -209,24 +210,25 @@ export function RunControls({
   );
 }
 
-/** The graded outcome of a coding activity, in the same window style. */
+/** The graded outcome of a coding activity. */
 export function AttemptPanel({
   attempt,
 }: Readonly<{ attempt: CodingAttempt }>) {
   return (
-    <Window title="GRADED RESULT" bodyClassName="space-y-2 text-sm">
-      <p className="block font-body font-bold">
+    <Card className="space-y-2 text-sm">
+      <h2 className="text-xl">graded result</h2>
+      <p className="block font-bold">
         {attempt.passed ? "Passed" : "Not yet"} — {attempt.checksPassed}/
         {attempt.checksTotal} checks ({attempt.score}%).{" "}
         {CATEGORY_MESSAGE[attempt.errorCategory]}
       </p>
       {attempt.xpAwarded > 0 && (
         <div className="flex items-center gap-2">
-          <XPChip xp={attempt.xpAwarded} />
-          <span className="font-body font-bold text-foreground">earned</span>
+          <XPPill xp={attempt.xpAwarded} />
+          <span className="font-bold">earned</span>
         </div>
       )}
-      <ul className="font-mono">
+      <ul className="wrap-anywhere [font-family:ui-monospace,monospace]">
         {attempt.visibleResults.map((r) => (
           <li key={r.input}>
             {r.passed ? "OK" : "FAIL"} input {JSON.stringify(r.input)}: expected{" "}
@@ -234,14 +236,14 @@ export function AttemptPanel({
           </li>
         ))}
       </ul>
-      <p className="font-body text-xs font-bold text-muted-foreground">
+      <p className="text-sm font-bold text-(--neo-muted)">
         Hidden checks are not shown. Sandbox time: {attempt.elapsedMs}ms.
       </p>
-    </Window>
+    </Card>
   );
 }
 
-/** The coding activity's prompt, in the same window style as the result. */
+/** The coding activity's prompt. */
 export function ActivityPanel({
   activity,
 }: Readonly<{ activity: CodingActivity }>) {
@@ -251,15 +253,12 @@ export function ActivityPanel({
   ];
 
   return (
-    <Window title="CODING ACTIVITY" bodyClassName="space-y-2">
-      <h2 className="font-pixel text-[11px] leading-relaxed text-foreground">
-        {activity.title}
-      </h2>
-      <p className="font-body text-sm font-bold text-foreground">
-        {activity.prompt}
-      </p>
+    <Card className="space-y-2 wrap-anywhere">
+      <p className="font-bold text-(--neo-muted)">coding activity</p>
+      <h2 className="text-xl leading-relaxed">{activity.title}</h2>
+      <p className="text-sm font-bold">{activity.prompt}</p>
       {objectives.length > 0 && (
-        <ul className="list-disc pl-5 font-body text-sm font-bold">
+        <ul className="list-disc pl-5 text-sm font-bold">
           {activity.objectives.programming.map((o) => (
             <li key={o}>Programming: {o}</li>
           ))}
@@ -269,12 +268,12 @@ export function ActivityPanel({
         </ul>
       )}
       {activity.provenance && (
-        <p className="font-body text-xs font-bold text-muted-foreground">
+        <p className="text-sm font-bold text-(--neo-muted)">
           Source: {activity.provenance.source}. Reviewed{" "}
           {activity.provenance.reviewedAt}.
         </p>
       )}
-      <ul className="font-mono text-sm">
+      <ul className="wrap-anywhere [font-family:ui-monospace,monospace] text-sm">
         {activity.visibleExamples.map((example) => (
           <li key={example.input}>
             Example: input {JSON.stringify(example.input)} → output{" "}
@@ -282,7 +281,7 @@ export function ActivityPanel({
           </li>
         ))}
       </ul>
-    </Window>
+    </Card>
   );
 }
 
@@ -311,13 +310,14 @@ export function CodelabEditor({
 
   // The language the code on screen is written in. It only follows the
   // select while the code is untouched — edited code keeps the language it
-  // was written in, so RUN never executes it under the wrong one.
+  // was written in, so run never executes it under the wrong one.
   const [codeLanguage, setCodeLanguage] = useState<Language>(startingLanguage);
   const [code, setCode] = useState(() =>
     starterFor(startingLanguage, initialStarter),
   );
-  const [sessionStarter, setSessionStarter] =
-    useState<SessionStarter | null>(initialStarter);
+  const [sessionStarter, setSessionStarter] = useState<SessionStarter | null>(
+    initialStarter,
+  );
   const [languageNote, setLanguageNote] = useState<string | null>(null);
   const [stdin, setStdin] = useState("");
   const [isRunning, setIsRunning] = useState(false);
@@ -339,13 +339,17 @@ export function CodelabEditor({
     void (async () => {
       try {
         const token = await getToken();
-        if (!token) throw new Error("Unable to obtain authentication session token");
+        if (!token)
+          throw new Error("Unable to obtain authentication session token");
         const loaded = await getCodingActivity(apiUrl, token, activityId);
         if (cancelled) return;
         setActivity(loaded);
         setCodeLanguage(loaded.language);
         setCode(loaded.starterCode);
-        setSessionStarter({ language: loaded.language, code: loaded.starterCode });
+        setSessionStarter({
+          language: loaded.language,
+          code: loaded.starterCode,
+        });
       } catch (err) {
         if (cancelled) return;
         if (isSessionExpired(err)) {
@@ -353,7 +357,7 @@ export function CodelabEditor({
           return;
         }
         setError({
-          title: "COULD NOT OPEN ACTIVITY",
+          title: "could not open activity",
           message:
             err instanceof Error
               ? err.message
@@ -375,10 +379,10 @@ export function CodelabEditor({
       setLanguageNote(null);
     } else {
       // The learner's code stays — and it stays in the language it was
-      // written in, so RUN never executes it under the wrong one.
+      // written in, so run never executes it under the wrong one.
       const label = languageLabel(codeLanguage);
       setLanguageNote(
-        `Your code is still ${label}, so the language stayed ${label}. RESET starts over with the ${label} starter.`,
+        `Your code is still ${label}, so the language stayed ${label}. Reset starts over with the ${label} starter.`,
       );
     }
     // The output and the grade described the previous code.
@@ -411,7 +415,7 @@ export function CodelabEditor({
         return;
       }
       setError({
-        title: "GRADING FAILED",
+        title: "grading failed",
         message:
           err instanceof Error
             ? err.message
@@ -449,7 +453,7 @@ export function CodelabEditor({
         return;
       }
       setError({
-        title: "EXECUTION FAILED",
+        title: "execution failed",
         message: "Code execution failed. Your code is still here — try again.",
         detail: err instanceof Error ? err.message : "Unknown execution error.",
       });
@@ -460,90 +464,79 @@ export function CodelabEditor({
 
   return (
     <div className="space-y-6">
-      <Window title="CODELAB.EXE">
-        <h1 className="font-pixel text-lg leading-relaxed text-foreground">
-          Codelab
-        </h1>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <FieldLabel htmlFor="language-select">Language</FieldLabel>
-          <div className="w-full max-w-xs sm:w-64">
-            <Y2kSelect
-              id="language-select"
-              value={codeLanguage}
-              // A graded activity fixes its own language — switching would
-              // submit code in a language the checks were never written for.
-              disabled={activity !== null}
-              onChange={(event) => {
-                const next = event.target.value;
-                if (isLanguage(next)) handleLanguageChange(next);
-              }}
-            >
-              {CODELAB_LANGUAGES.map((languageOption) => (
-                <option key={languageOption.id} value={languageOption.id}>
-                  {languageOption.label}
-                </option>
-              ))}
-            </Y2kSelect>
-          </div>
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-4xl">codelab</h1>
+        <div className="w-full sm:w-64">
+          <Select
+            label="Language"
+            id="language-select"
+            value={codeLanguage}
+            // A graded activity fixes its own language — switching would
+            // submit code in a language the checks were never written for.
+            disabled={activity !== null}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (isLanguage(next)) handleLanguageChange(next);
+            }}
+          >
+            {CODELAB_LANGUAGES.map((languageOption) => (
+              <option key={languageOption.id} value={languageOption.id}>
+                {languageOption.label}
+              </option>
+            ))}
+          </Select>
         </div>
         {languageNote && (
           <p
             role="status"
-            className="mt-2 font-body text-xs font-bold text-muted-foreground"
+            className="mt-2 text-sm font-bold text-(--neo-muted)"
           >
             {languageNote}
           </p>
         )}
-      </Window>
-
+      </header>
       {activity && <ActivityPanel activity={activity} />}
-
-      <Window title="CODE" bodyClassName="space-y-2">
-        <FieldLabel htmlFor="code-input">Code</FieldLabel>
+      <Card className="space-y-4 p-4 sm:p-6">
+        <label className="block font-bold" htmlFor="code-input">
+          Code
+        </label>
         <CodeEditor
           id="code-input"
           label="Code"
           value={code}
           onChange={setCode}
         />
-      </Window>
-
-      <Window title="STDIN" bodyClassName="space-y-2">
-        <FieldLabel htmlFor="stdin-input">
-          Standard input (optional — for programs that read input)
-        </FieldLabel>
-        <Y2kTextarea
+        <Textarea
+          label="Standard input (optional — for programs that read input)"
           id="stdin-input"
           value={stdin}
           onChange={(event) => setStdin(event.target.value)}
           spellCheck={false}
-          className="min-h-20 font-mono text-sm leading-6"
+          className="min-h-20 [font-family:ui-monospace,monospace] text-sm leading-6"
         />
-      </Window>
-
-      <RunControls
-        isRunning={isRunning}
-        canSubmit={activityId !== undefined}
-        onRun={() => void handleRun()}
-        onSubmit={() => void handleSubmit()}
-        onReset={() => setResetOpen(true)}
-      />
-
+        <RunControls
+          isRunning={isRunning}
+          canSubmit={activityId !== undefined}
+          onRun={() => void handleRun()}
+          onSubmit={() => void handleSubmit()}
+          onReset={() => setResetOpen(true)}
+        />
+      </Card>
       {error && (
-        <ErrorAlert
-          title={error.title}
-          message={error.message}
-          detail={error.detail}
-          onRetry={activityId !== undefined ? undefined : () => void handleRun()}
-          retryLabel="TRY AGAIN"
-        />
+        <Alert className="space-y-2 wrap-anywhere">
+          <h2>{error.title}</h2>
+          <p>{error.message}</p>
+          {error.detail && <p className="text-sm">{error.detail}</p>}
+          {activityId === undefined && (
+            <Button onClick={() => void handleRun()}>try again</Button>
+          )}
+        </Alert>
       )}
-
       {/* The live region stays mounted so the result is announced when it lands. */}
       <div aria-live="polite" className="space-y-6">
         {attempt && <AttemptPanel attempt={attempt} />}
         {result && (
-          <OutputWindow
+          <OutputPanel
             result={result}
             learnerElapsedTimeMs={learnerElapsedTimeMs}
           />
@@ -560,20 +553,20 @@ export function CodelabEditor({
         onConfirm={handleReset}
       />
 
-      <Y2kAlert
+      <Dialog
         open={sessionExpired}
         onOpenChange={setSessionExpired}
-        title="SESSION EXPIRED"
-        icon="alert"
+        title="session expired"
+
         actions={
-          <Link href="/sign-in" className={buttonClasses("primary")}>
-            SIGN IN
+          <Link href="/sign-in" className="neo-button neo-press neo-primary">
+            sign in
           </Link>
         }
       >
         Your session expired. Sign in again to keep running code — your code is
         still here.
-      </Y2kAlert>
+      </Dialog>
     </div>
   );
 }

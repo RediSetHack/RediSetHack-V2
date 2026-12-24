@@ -6,18 +6,24 @@ import { CodelabEditor } from "@/components/codelab-editor";
 export default async function CodelabPage({
   searchParams,
 }: Readonly<{
-  searchParams: Promise<{ language?: string; code?: string; activity?: string }>;
+  searchParams: Promise<{
+    language?: string;
+    code?: string;
+    activity?: string;
+  }>;
 }>) {
   const params = await searchParams;
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 
   return (
-    <div className="flex-1 mx-auto w-full max-w-5xl p-6 sm:p-10">
+    <div className="neo-page flex-1 mx-auto w-full max-w-5xl p-4 sm:p-10">
       <CodelabEditor
         apiUrl={apiUrl}
         initialLanguage={params.language}
         initialCode={params.code}
-        activityId={Number(params.activity) > 0 ? Number(params.activity) : undefined}
+        activityId={
+          Number(params.activity) > 0 ? Number(params.activity) : undefined
+        }
       />
     </div>
   );
