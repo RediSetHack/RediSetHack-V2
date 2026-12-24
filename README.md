@@ -1,10 +1,10 @@
 # RediSetHack
 
-Turborepo monorepo: Next.js (Tailwind + shadcn/ui) frontend, NestJS API, Drizzle ORM on Postgres.
+Turborepo monorepo: Next.js (Tailwind) frontend, NestJS API, Drizzle ORM on Postgres.
 
 ## Apps & packages
 
-- `apps/web` — Next.js (App Router, Tailwind v4, shadcn/ui)
+- `apps/web` — Next.js (App Router, Tailwind v4)
 - `apps/api` — NestJS
 - `packages/db` — Drizzle schema + client, shared by any app that talks to Postgres
 - `packages/eslint-config`, `packages/typescript-config` — shared config/packages
@@ -30,12 +30,6 @@ docker compose up --build
 ```
 
 Builds `apps/web` and `apps/api` via `turbo prune` for lean images, plus a `postgres` service.
-
-## Add a shadcn component
-
-```sh
-cd apps/web && pnpm dlx shadcn@latest add <component>
-```
 
 ## Team & Roles (Thesis Project)
 

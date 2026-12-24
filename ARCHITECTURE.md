@@ -58,7 +58,7 @@ The workspace is managed with **Turborepo** and **pnpm workspaces**:
 .
 ├── apps/
 │   ├── api/                    # NestJS API backend (Clean Architecture)
-│   └── web/                    # Next.js 16 frontend (App Router, Tailwind v4, shadcn/ui)
+│   └── web/                    # Next.js 16 frontend (App Router, Tailwind v4)
 ├── packages/
 │   ├── db/                     # Drizzle ORM schema, client, and migrations
 │   ├── eslint-config/          # Shared ESLint configurations
@@ -235,16 +235,15 @@ The frontend application uses **Next.js 16** with the App Router:
 ```
 apps/web/src/
 ├── app/                  # Next.js App Router (pages, layouts, route handlers)
-│   ├── layout.tsx        # Root layout with providers (theme, auth)
+│   ├── layout.tsx        # Root layout with authentication
 │   ├── globals.css       # Tailwind CSS v4 design tokens
 │   └── page.tsx          # Homepage view
 ├── components/           # Reusable UI components
-│   └── ui/               # shadcn/ui components (@base-ui/react / Radix)
+│   └── neo/              # Shared UI components
 └── lib/                  # Client utility helpers (e.g. cn class merging)
 ```
 
-- **Styling**: Tailwind CSS v4 with OKLCH CSS variables for seamless dark mode.
-- **Components**: shadcn/ui built on accessible primitives (`@base-ui/react`).
+- **Styling**: Tailwind CSS v4 with design tokens and component styles in `app/neo.css`.
 - **Testing**: Vitest with `@vitest/coverage-v8` and `vite-tsconfig-paths` for `@/*` alias resolution.
 
 ---

@@ -38,7 +38,7 @@ export function ApplicationCard({ application, onDecide }: Readonly<{ applicatio
 
   return (
     <Card flat className="wrap-anywhere">
-      <h2 className="mb-2 text-xl">{application.applicantName ?? application.applicantEmail}</h2>
+      <h2 className="mb-2 text-xl normal-case">{application.applicantName ?? application.applicantEmail}</h2>
       <div className="space-y-3">
         <p className="text-xs font-bold text-(--neo-muted)">
           {application.applicantEmail} · applied {new Date(application.createdAt).toLocaleString()}
