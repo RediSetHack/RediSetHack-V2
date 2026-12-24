@@ -21,9 +21,9 @@ const render = (initial: ContributorApplication | null) => renderToStaticMarkup(
 describe("ContributorApplicationPanel", () => {
   it("offers the application form to a learner who never applied", () => {
     const html = render(null);
-    expect(html).toContain("Apply as a contributor");
+    expect(html).toContain("apply as a contributor");
     expect(html).toContain('id="contributor-motivation"');
-    expect(html).toContain("APPLY");
+    expect(html).toContain(">apply<");
   });
 
   it("shows a pending application as awaiting admin approval, without the form", () => {

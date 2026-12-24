@@ -3,24 +3,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ClipboardCheck } from "lucide-react";
-import {
-  EmptyState,
-  Table,
-  Td,
-  Th,
-  Window,
-  Y2kTextarea,
-  buttonClasses,
-} from "@/components/y2k";
+import { Alert, Button, Card, Checkbox, Table, Textarea, Tag } from "@/components/neo";
 import { API_URL, useCatalog, useToken } from "@/components/admin/use-catalog";
 import { useAdminAccess } from "@/components/admin/admin-access";
 import type { BulkApprovalResults } from "@repo/contracts";
-import {
-  ApiError,
-  bulkApproveDrafts,
-  getReviewQueue,
-  type ReviewQueueItem,
-} from "@/lib/api-client";
+import { ApiError, bulkApproveDrafts, getReviewQueue, type ReviewQueueItem } from "@/lib/api-client";
 import { kindInfo, parentLabel } from "@/lib/contributor-draft-form";
 
 function formatDate(value: string | null): string {
@@ -51,12 +38,12 @@ export function ReviewQueueView({
 
   return (
     <>
-      <div aria-live="polite">
+      <div aria-live="polite" className="empty:hidden">
         {results.length > 0 && (
-          <ul aria-label="Approval results">
+          <ul aria-label="Approval results" className="space-y-2 pb-4">
             {results.map((result) => (
-              <li key={result.draftId}>
-                Draft #{result.draftId} —{" "}
+              <li key={result.draftId} className="flex flex-wrap items-center gap-2 wrap-anywhere">
+                <Tag>Draft #{result.draftId}</Tag>{" — "}
                 {result.status === "failed"
                   ? `Failed — ${result.reason}`
                   : `Published — ${result.publishedStageId === null ? "Content" : "Stage"} #${result.publishedId}`}
@@ -66,7 +53,7 @@ export function ReviewQueueView({
         )}
       </div>
       {rows.length === 0 ? (
-        <EmptyState title="No revisions waiting for review." />
+        <p>No revisions waiting for review.</p>
       ) : (
         <form
           onSubmit={async (event) => {
@@ -85,81 +72,63 @@ export function ReviewQueueView({
           }}
         >
           <fieldset disabled={busy} className="min-w-0 space-y-3">
-            <label className="block">
-              Shared note
-              <Y2kTextarea
-                className="block w-full border p-2"
-                required
-                maxLength={2000}
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-              />
-            </label>
-            <button
-              className={buttonClasses("primary")}
-              disabled={!selected.length || !reason.trim()}
-              type="submit"
-            >
+            <Textarea
+              label="Shared note"
+              required
+              maxLength={2000}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+            />
+            <Button disabled={!selected.length || !reason.trim()} type="submit">
               {busy ? "Approving…" : "Approve selected"} ({selected.length})
-            </button>
-            <Table>
+            </Button>
+            <Table className="w-full">
               <thead>
                 <tr>
-                  <Th>
-                    <input
-                      type="checkbox"
+                  <th>
+                    <Checkbox
+                      label={null}
                       aria-label="Select all"
-                      checked={
-                        rows.length > 0 && selected.length === rows.length
-                      }
-                      onChange={(event) =>
-                        setSelected(
-                          event.target.checked ? rows.map((row) => row.id) : [],
-                        )
-                      }
+                      checked={rows.length > 0 && selected.length === rows.length}
+                      onChange={(event) => setSelected(event.target.checked ? rows.map((row) => row.id) : [])}
                     />
-                  </Th>
-                  <Th>Draft</Th>
-                  <Th>Kind</Th>
-                  <Th>On the map</Th>
-                  <Th>Contributor</Th>
-                  <Th>Revision</Th>
-                  <Th>Submitted</Th>
-                  <Th>Actions</Th>
+                  </th>
+                  <th>Draft</th>
+                  <th>Kind</th>
+                  <th>On the map</th>
+                  <th>Contributor</th>
+                  <th>Revision</th>
+                  <th>Submitted</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id}>
-                    <Td>
-                      <input
-                        type="checkbox"
+                    <td>
+                      <Checkbox
+                        label={null}
                         aria-label={`Select ${row.title}`}
                         checked={selected.includes(row.id)}
                         onChange={() =>
                           setSelected((ids) =>
-                            ids.includes(row.id)
-                              ? ids.filter((id) => id !== row.id)
-                              : [...ids, row.id],
+                            ids.includes(row.id) ? ids.filter((id) => id !== row.id) : [...ids, row.id],
                           )
                         }
                       />
-                    </Td>
-                    <Td>{row.title}</Td>
-                    <Td>{kindInfo(row.kind).label}</Td>
-                    <Td>{parentLabel(row, catalog)}</Td>
-                    <Td>{row.ownerId}</Td>
-                    <Td>{row.submittedRevision ?? row.revision}</Td>
-                    <Td>{formatDate(row.submittedAt)}</Td>
-                    <Td>
-                      <Link
-                        href={`/admin/review/${row.id}`}
-                        className={buttonClasses("secondary")}
-                      >
+                    </td>
+                    <td>{row.title}</td>
+                    <td>{kindInfo(row.kind).label}</td>
+                    <td>{parentLabel(row, catalog)}</td>
+                    <td>{row.ownerId}</td>
+                    <td>{row.submittedRevision ?? row.revision}</td>
+                    <td>{formatDate(row.submittedAt)}</td>
+                    <td>
+                      <Link href={`/admin/review/${row.id}`} className="neo-button neo-ghost neo-press">
                         <ClipboardCheck aria-hidden="true" className="size-3" />
-                        REVIEW
+                        review
                       </Link>
-                    </Td>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -199,13 +168,9 @@ export function ReviewQueueList() {
         // owns the shell state now.
         if (cancelled) return;
         // A `403` means the session lost its admin rights: the shell swaps
-        // itself for the ACCESS DENIED window.
+        // itself for the access denied screen.
         if (report(cause)) return;
-        setError(
-          cause instanceof ApiError
-            ? cause.message
-            : "Could not load the review queue.",
-        );
+        setError(cause instanceof ApiError ? cause.message : "Could not load the review queue.");
         setLoading(false);
       }
     })();
@@ -216,20 +181,9 @@ export function ReviewQueueList() {
 
   let body: ReactNode;
   if (loading) {
-    body = (
-      <output className="block py-8 text-center font-pixel-lg text-xl text-muted-foreground">
-        Loading…
-      </output>
-    );
+    body = <output className="block py-8 text-center font-bold text-xl text-(--neo-muted)">Loading…</output>;
   } else if (error) {
-    body = (
-      <p
-        role="alert"
-        className="py-8 text-center font-body text-sm font-bold text-btn-danger"
-      >
-        {error}
-      </p>
-    );
+    body = <Alert>{error}</Alert>;
   } else {
     body = (
       <ReviewQueueView
@@ -246,29 +200,18 @@ export function ReviewQueueList() {
             });
             setResults(outcomes);
             const published = new Set(
-              outcomes
-                .filter((item) => item.status === "published")
-                .map((item) => item.draftId),
+              outcomes.filter((item) => item.status === "published").map((item) => item.draftId),
             );
-            setRows((current) =>
-              current.filter((row) => !published.has(row.id)),
-            );
+            setRows((current) => current.filter((row) => !published.has(row.id)));
           } catch (cause) {
             if (!report(cause))
-              setApprovalError(
-                cause instanceof ApiError
-                  ? cause.message
-                  : "Could not approve the selected drafts.",
-              );
+              setApprovalError(cause instanceof ApiError ? cause.message : "Could not approve the selected drafts.");
             return false;
           }
           try {
             setRows(await getReviewQueue(API_URL, token));
           } catch (cause) {
-            if (!report(cause))
-              setApprovalError(
-                "Approval completed, but the queue could not refresh.",
-              );
+            if (!report(cause)) setApprovalError("Approval completed, but the queue could not refresh.");
           }
           return true;
         }}
@@ -277,9 +220,10 @@ export function ReviewQueueList() {
   }
 
   return (
-    <Window title="REVIEW_QUEUE.EXE">
-      {approvalError && <p role="alert">{approvalError}</p>}
+    <Card className="min-w-0 space-y-4">
+      <h1 className="text-2xl font-extrabold">review queue</h1>
+      {approvalError && <Alert>{approvalError}</Alert>}
       {body}
-    </Window>
+    </Card>
   );
 }

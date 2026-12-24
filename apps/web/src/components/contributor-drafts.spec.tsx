@@ -33,7 +33,7 @@ function makeDraft(overrides: Partial<ContributorDraftItem> = {}): ContributorDr
 }
 
 describe("Contributor drafts", () => {
-  it("shows every draft in a window with its revision and status", () => {
+  it("shows every draft with its revision and status", () => {
     const markup = renderToStaticMarkup(
       <ContributorDrafts
         apiUrl="http://api.test"
@@ -41,6 +41,7 @@ describe("Contributor drafts", () => {
       />,
     );
 
+    expect(markup).toContain("your drafts");
     expect(markup).toContain("Loops in disguise");
     expect(markup).toContain("Rev 2");
     expect(markup).toContain("Submitted");
@@ -57,22 +58,22 @@ describe("Contributor drafts", () => {
     expect(markup).toContain("Revision needed");
   });
 
-  it("shows the empty state with a NEW DRAFT action when there are no drafts", () => {
+  it("shows the empty state with a new draft action when there are no drafts", () => {
     const markup = renderToStaticMarkup(
       <ContributorDrafts apiUrl="http://api.test" initial={[]} />,
     );
 
     expect(markup).toContain("No drafts yet. Propose a Zone, Stage, Quest or CTF challenge below.");
-    expect(markup).toContain("NEW DRAFT");
+    expect(markup).toContain("new draft");
   });
 
   it("offers every kind of content and a visual lesson builder instead of raw JSON", () => {
     const markup = renderToStaticMarkup(<ContributorDrafts apiUrl="http://api.test" initial={[]} />);
-    for (const kind of ["ZONE", "STAGE", "QUEST", "CTF"]) expect(markup).toContain(`>${kind}<`);
+    for (const kind of ["Zone", "Stage", "Quest", "CTF"]) expect(markup).toContain(`>${kind}<`);
     expect(markup).toContain('id="draft-parent"');
-    expect(markup).toContain("PREVIEW LESSON");
+    expect(markup).toContain("preview lesson");
     expect(markup).toContain("Proposed Stage XP");
-    expect(markup).toContain("ADD QUEST");
+    expect(markup).toContain("add quest");
     expect(markup).not.toContain("JSON");
     expect(markup).not.toContain("Zone (chapter) id");
   });
@@ -89,7 +90,7 @@ it("edits multiple Quests with independent answer choices even when question IDs
     questions: [{ id: "q", prompt: "Repeat?", options: [{ id: "a", text: "for" }, { id: "b", text: "if" }], correctOptionId: "a" }],
   };
   const html = renderToStaticMarkup(<StageQuests quests={[quest, quest]} onChange={vi.fn()} />);
-  for (const label of ["Quest title", "Time limit", "Passing score", "Quest XP", "REMOVE QUEST", "add question", "Delete question", "Delete option", "Mark option A correct"]) {
+  for (const label of ["Quest title", "Time limit", "Passing score", "Quest XP", "remove quest", "add question", "Delete question", "Delete option", "Mark option A correct"]) {
     expect(html).toContain(label);
   }
   expect(new Set(Array.from(html.matchAll(/name="(correct-[^"]+)"/g), (match) => match[1])).size).toBe(2);
@@ -137,6 +138,29 @@ it("limits Stage drafts to the chosen Region and clears the Zone when switching 
     expect(zone.textContent).not.toContain("Loops");
     choose(region, "1");
     expect(zone.value).toBe("");
+  } finally {
+    act(() => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
+
+it("restores unsaved Stage edits after navigating through other draft kinds", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    act(() => root.render(<ContributorDrafts apiUrl="http://api.test" initial={[]} />));
+    const title = () => container.querySelector<HTMLInputElement>("#draft-title")!;
+    const stage = container.querySelector<HTMLInputElement>('input[name="draft-kind"]:checked')!;
+    const other = container.querySelector<HTMLInputElement>('input[name="draft-kind"]:not(:checked)')!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(title(), "SQL Basics");
+      title().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => other.click());
+    expect(title().value).toBe("");
+    act(() => stage.click());
+    expect(title().value).toBe("SQL Basics");
   } finally {
     act(() => root.unmount());
     vi.unstubAllGlobals();

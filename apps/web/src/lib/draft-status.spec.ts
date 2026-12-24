@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { draftStatusChip } from "./draft-status";
+import { draftStatusLabel } from "./draft-status";
 
 const STATUS_CASES = [
-  { status: "draft", chip: "normal", label: "Draft" },
-  { status: "submitted", chip: "unlocked", label: "Submitted" },
-  { status: "revision-needed", chip: "not-passed", label: "Revision needed" },
-  { status: "approved", chip: "completed", label: "Approved" },
-  { status: "rejected", chip: "not-passed", label: "Rejected" },
+  { status: "draft", label: "Draft" },
+  { status: "submitted", label: "Submitted" },
+  { status: "revision-needed", label: "Revision needed" },
+  { status: "approved", label: "Approved" },
+  { status: "rejected", label: "Rejected" },
 ] as const;
 
-describe("draftStatusChip", () => {
+describe("draftStatusLabel", () => {
   it.each(STATUS_CASES)(
     "labels a $status draft as $label",
-    ({ status, chip, label }) => {
-      expect(draftStatusChip(status)).toEqual({ chip, label });
+    ({ status, label }) => {
+      expect(draftStatusLabel(status)).toBe(label);
     },
   );
 });
