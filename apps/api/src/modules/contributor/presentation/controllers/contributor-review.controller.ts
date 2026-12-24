@@ -52,6 +52,7 @@ export class ContributorReviewController {
   }
 
   @Post("bulk-approve")
+  @ApiBadRequestResponse({ description: "Provide 1 to 100 draft IDs and a nonblank reason." })
   @ApiOperation({ summary: "Approve submitted drafts oldest first with a shared note." })
   @ApiZodResponse(BulkApprovalResultsSchema, { status: 201 })
   async bulkApprove(@Body() body: unknown, @CurrentUser() user: ClerkAuthenticatedUser) {

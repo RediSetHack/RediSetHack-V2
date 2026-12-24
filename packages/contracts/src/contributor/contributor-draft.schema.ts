@@ -149,14 +149,13 @@ export const ContributorDraftReviewListSchema = z.array(ContributorDraftReviewSc
 export const UnpublishInputSchema = z.object({ reason: z.string().trim().min(1).max(2000) });
 
 export const BulkApprovalInputSchema = z.object({
-  draftIds: z.array(z.number().int().positive()).min(1),
+  draftIds: z.array(positiveId).min(1).max(100),
   reason: ReviewDecisionInputSchema.shape.reason,
 });
 export type BulkApprovalInput = z.infer<typeof BulkApprovalInputSchema>;
 
-const publishedId = z.number().int().positive();
 export const BulkApprovalResultsSchema = z.array(z.discriminatedUnion("status", [
-  z.object({ draftId: publishedId, status: z.literal("published"), publishedId, publishedStageId: publishedId.nullable() }),
-  z.object({ draftId: publishedId, status: z.literal("failed"), reason: z.string() }),
+  z.object({ draftId: positiveId, status: z.literal("published"), publishedId: positiveId, publishedStageId: positiveId.nullable() }),
+  z.object({ draftId: positiveId, status: z.literal("failed"), reason: z.string() }),
 ]));
 export type BulkApprovalResults = z.infer<typeof BulkApprovalResultsSchema>;

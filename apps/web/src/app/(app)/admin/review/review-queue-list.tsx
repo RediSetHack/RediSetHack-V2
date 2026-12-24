@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ClipboardCheck } from "lucide-react";
 import {
@@ -9,6 +9,7 @@ import {
   Td,
   Th,
   Window,
+  Y2kTextarea,
   buttonClasses,
 } from "@/components/y2k";
 import { API_URL, useCatalog, useToken } from "@/components/admin/use-catalog";
@@ -36,11 +37,15 @@ export function ReviewQueueView({
   results = [],
 }: Readonly<{
   results?: BulkApprovalResults;
-  onApprove: (ids: number[], reason: string) => Promise<void>;
+  onApprove: (ids: number[], reason: string) => Promise<boolean>;
   rows: readonly ReviewQueueItem[];
   catalog: Parameters<typeof parentLabel>[1];
 }>) {
-  const [selected, setSelected] = useState<number[]>([]);
+  const [selection, setSelected] = useState<number[]>([]);
+  const currentIds = new Set(rows.map((row) => row.id));
+  const selected = selection.filter((id) => currentIds.has(id));
+  if (selected.length !== selection.length) setSelected(selected);
+  const inFlight = useRef(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -66,13 +71,15 @@ export function ReviewQueueView({
         <form
           onSubmit={async (event) => {
             event.preventDefault();
-            if (busy || !selected.length || !reason.trim()) return;
+            if (inFlight.current || !selected.length || !reason.trim()) return;
+            inFlight.current = true;
             setBusy(true);
             try {
-              await onApprove(selected, reason.trim());
+              if (!(await onApprove(selected, reason.trim()))) return;
               setSelected([]);
               setReason("");
             } finally {
+              inFlight.current = false;
               setBusy(false);
             }
           }}
@@ -80,7 +87,7 @@ export function ReviewQueueView({
           <fieldset disabled={busy} className="min-w-0 space-y-3">
             <label className="block">
               Shared note
-              <textarea
+              <Y2kTextarea
                 className="block w-full border p-2"
                 required
                 maxLength={2000}
@@ -102,7 +109,9 @@ export function ReviewQueueView({
                     <input
                       type="checkbox"
                       aria-label="Select all"
-                      checked={selected.length === rows.length}
+                      checked={
+                        rows.length > 0 && selected.length === rows.length
+                      }
                       onChange={(event) =>
                         setSelected(
                           event.target.checked ? rows.map((row) => row.id) : [],
@@ -228,7 +237,7 @@ export function ReviewQueueList() {
         catalog={catalog}
         results={results}
         onApprove={async (draftIds, reason) => {
-          if (!token) return;
+          if (!token) return false;
           setApprovalError(null);
           try {
             const outcomes = await bulkApproveDrafts(API_URL, token, {
@@ -244,15 +253,24 @@ export function ReviewQueueList() {
             setRows((current) =>
               current.filter((row) => !published.has(row.id)),
             );
-            setRows(await getReviewQueue(API_URL, token));
           } catch (cause) {
             if (!report(cause))
               setApprovalError(
                 cause instanceof ApiError
                   ? cause.message
-                  : "Could not update the review queue.",
+                  : "Could not approve the selected drafts.",
+              );
+            return false;
+          }
+          try {
+            setRows(await getReviewQueue(API_URL, token));
+          } catch (cause) {
+            if (!report(cause))
+              setApprovalError(
+                "Approval completed, but the queue could not refresh.",
               );
           }
+          return true;
         }}
       />
     );

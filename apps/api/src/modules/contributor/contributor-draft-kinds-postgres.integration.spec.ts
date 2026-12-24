@@ -5,7 +5,7 @@ import request from 'supertest';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDb, ctfChallenges, questOptions, questQuestions, quests, regions, stages, users, zones, type Database } from '@repo/db';
-import { ContributorDraftSchema, ContributorReviewSchema } from '@repo/contracts';
+import { BulkApprovalResultsSchema, ContributorDraftSchema, ContributorReviewSchema } from '@repo/contracts';
 import { AppModule } from '../../app.module.js';
 import { ClerkAuthPort } from '../auth/domain/ports/clerk-auth.port.js';
 
@@ -100,5 +100,30 @@ describe.skipIf(!databaseUrl)('Zone, Quest and CTF contributor drafts with Postg
     await http().put(api(`/${draft.id}`)).set(as(owner)).send({ kind: 'stage', title: 'Trees', lessonContent: [], revision: 1 }).expect(400);
     await http().post(api()).set(as(owner)).send({ kind: 'quest', stageId: 999_999_999, title: 'X', timeLimitSeconds: 60, passingScore: 50, questions: [] }).expect(400);
     await http().post(api()).set(as(owner)).send({ kind: 'zone', regionId: 999_999_999, title: 'X' }).expect(404);
+  });
+
+  it('keeps submitted drafts pending when their parents close before bulk approval', async () => {
+    const questions = [{ id: 'q', prompt: 'Choose', options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }], correctOptionId: 'a' }];
+    const proposals = [
+      { kind: 'zone', regionId, title: 'Graphs' },
+      { kind: 'quest', stageId, title: 'Quiz', timeLimitSeconds: 60, passingScore: 50, questions },
+      { kind: 'ctf', stageId, title: 'Hidden', category: 'web', difficulty: 'beginner', brief: 'Find it', artifactName: 'page', artifact: 'secret', flag: 'secret' },
+    ];
+    const draftIds: number[] = [];
+    for (const proposal of proposals) {
+      const { body } = await http().post(api()).set(as(owner)).send(proposal).expect(201);
+      await http().post(api(`/${body.id}/submit`)).set(as(owner)).send({ revision: 1 }).expect(201);
+      draftIds.push(body.id);
+    }
+    await database.update(regions).set({ archivedAt: new Date() }).where(eq(regions.id, regionId));
+    const result = await http().post('/v1/api/admin/contributor-drafts/bulk-approve').set(as(reviewer))
+      .send({ draftIds, reason: 'Ready' }).expect(201);
+    expect(BulkApprovalResultsSchema.parse(result.body)).toMatchObject(
+      draftIds.map(draftId => ({ draftId, status: 'failed', reason: expect.stringContaining('archived') })),
+    );
+    for (const id of draftIds) {
+      const draft = await http().get(review(id)).set(as(reviewer)).expect(200);
+      expect(draft.body.status).toBe('submitted');
+    }
   });
 });

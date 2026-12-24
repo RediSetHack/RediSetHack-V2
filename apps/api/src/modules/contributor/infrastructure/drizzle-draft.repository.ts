@@ -4,7 +4,7 @@ import { type Database, codingActivities, contributorDraftReviews, contributorDr
 
 import { ParentNotFoundError } from "../domain/errors.js";
 import { DB } from "../../../database/database.module.js";
-import { publicContent, type DraftContent, type DraftParent } from "../domain/draft.js";
+import { parentOf, publicContent, type DraftContent, type DraftParent } from "../domain/draft.js";
 import { DraftRepository, type DraftRecord, type DraftReviewRecord } from "../domain/ports/draft.repository.js";
 import type { ReviewDecisionInput } from "@repo/contracts";
 
@@ -81,15 +81,37 @@ async function publishQuest(tx: Tx, stageId: number, content: ProposedQuest): Pr
   return quest!.id;
 }
 
-/** Creates the proposed catalog content and returns the primary row's id. */
+// Publication locks ancestors against archival and serializes Zone and Stage sort order allocation.
+async function parentIsOpen(db: Database | Tx, parent: DraftParent, publishing = false): Promise<boolean> {
+  if (parent.kind === "zone") {
+    const query = db.select({ id: regions.id }).from(regions).where(and(eq(regions.id, parent.id), isNull(regions.archivedAt)));
+    const [row] = await (publishing ? query.for("update") : query);
+    return Boolean(row);
+  }
+  if (parent.kind === "stage") {
+    const query = db
+      .select({ id: zones.id })
+      .from(zones)
+      .innerJoin(regions, eq(regions.id, zones.regionId))
+      .where(and(eq(zones.id, parent.id), isNull(zones.archivedAt), isNull(regions.archivedAt)));
+    const [row] = await (publishing ? query.for("update") : query);
+    return Boolean(row);
+  }
+  const query = db
+    .select({ id: stages.id })
+    .from(stages)
+    .innerJoin(zones, eq(zones.id, stages.zoneId))
+    .innerJoin(regions, eq(regions.id, zones.regionId))
+    .where(and(eq(stages.id, parent.id), isNull(stages.archivedAt), isNull(zones.archivedAt), isNull(regions.archivedAt)));
+  const [row] = await (publishing ? query.for("share") : query);
+  return Boolean(row);
+}
+
 async function publish(tx: Tx, draftId: number, content: DraftContent): Promise<number> {
+  const parent = parentOf(content);
+  if (!(await parentIsOpen(tx, parent, true))) throw new ParentNotFoundError(parent.kind, parent.id);
   switch (content.kind) {
     case "stage": {
-      const [zone] = await tx.select({ id: zones.id }).from(zones)
-        .innerJoin(regions, eq(regions.id, zones.regionId))
-        .where(and(eq(zones.id, content.zoneId), isNull(zones.archivedAt), isNull(regions.archivedAt)))
-        .for("update", { of: zones });
-      if (!zone) throw new ParentNotFoundError("stage", content.zoneId);
       const existing = await tx.select({ sortOrder: stages.sortOrder }).from(stages).where(eq(stages.zoneId, content.zoneId));
       const [stage] = await tx.insert(stages).values({
         zoneId: content.zoneId, title: content.title, slug: slug(content.title, draftId, "lesson"),
@@ -162,26 +184,8 @@ export class DrizzleDraftRepository implements DraftRepository {
     return row ? toRecord(row) : null;
   }
 
-  async parentIsOpen(parent: DraftParent): Promise<boolean> {
-    if (parent.kind === "zone") {
-      const [row] = await this.database.select({ id: regions.id }).from(regions).where(and(eq(regions.id, parent.id), isNull(regions.archivedAt)));
-      return row !== undefined;
-    }
-    if (parent.kind === "stage") {
-      const [row] = await this.database
-        .select({ id: zones.id })
-        .from(zones)
-        .innerJoin(regions, eq(regions.id, zones.regionId))
-        .where(and(eq(zones.id, parent.id), isNull(zones.archivedAt), isNull(regions.archivedAt)));
-      return row !== undefined;
-    }
-    const [row] = await this.database
-      .select({ id: stages.id })
-      .from(stages)
-      .innerJoin(zones, eq(zones.id, stages.zoneId))
-      .innerJoin(regions, eq(regions.id, zones.regionId))
-      .where(and(eq(stages.id, parent.id), isNull(stages.archivedAt), isNull(zones.archivedAt), isNull(regions.archivedAt)));
-    return row !== undefined;
+  parentIsOpen(parent: DraftParent): Promise<boolean> {
+    return parentIsOpen(this.database, parent);
   }
 
   async missingActivities(ids: number[]): Promise<number[]> {

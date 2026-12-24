@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CreateContributorDraftSchema, UpdateContributorDraftSchema, ContributorDraftStatusSchema, ReviewDecisionInputSchema } from "./contributor-draft.schema.js";
+import { BulkApprovalInputSchema, CreateContributorDraftSchema, UpdateContributorDraftSchema, ContributorDraftStatusSchema, ReviewDecisionInputSchema } from "./contributor-draft.schema.js";
 
 describe("contributor moderation contracts", () => {
   it("accepts review decisions with a reason and rejects blank reasons", () => {
@@ -54,5 +54,21 @@ describe("Stage proposals", () => {
   ])("rejects invalid proposal %j", (patch) => {
     expect(CreateContributorDraftSchema.safeParse({ ...stage, ...patch }).success).toBe(false);
     expect(UpdateContributorDraftSchema.safeParse({ ...stage, revision: 1, ...patch }).success).toBe(false);
+  });
+});
+
+describe("bulk approval", () => {
+  const ids = Array.from({ length: 100 }, (_, index) => index + 1);
+  const accepts = (draftIds: unknown[]) =>
+    BulkApprovalInputSchema.safeParse({ draftIds, reason: "Ready" }).success;
+
+  it("accepts at most 100 drafts", () => {
+    expect(accepts(ids)).toBe(true);
+    expect(accepts([...ids, 101])).toBe(false);
+  });
+
+  it("requires at least one positive integer ID and rejects invalid entries", () => {
+    expect(accepts([])).toBe(false);
+    for (const invalid of [0, -1, 1.5, "2"]) expect(accepts([1, invalid])).toBe(false);
   });
 });
