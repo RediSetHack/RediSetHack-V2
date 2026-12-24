@@ -1,7 +1,7 @@
 import type { AuthoredLessonBlock, DraftContent, DraftParent } from "../draft.js";
-import type { ReviewDecisionInput } from "@repo/contracts";
+import type { StageProposal, ReviewDecisionInput } from "@repo/contracts";
 
-export type DraftReviewRecord = {
+export type DraftReviewRecord = StageProposal & {
   id: number; draftId: number; revision: number; title: string; lessonContent: AuthoredLessonBlock[];
   decision: ReviewDecisionInput["decision"] | "unpublished"; reviewerId: string | null; reason: string; reviewedAt: Date; publishedStageId: number | null;
   /** The row approval created, in the table for the draft's kind. */

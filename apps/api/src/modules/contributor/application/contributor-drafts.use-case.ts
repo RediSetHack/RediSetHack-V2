@@ -22,7 +22,7 @@ const hashFlag = (flag: string) => createHash("sha256").update(flag.trim()).dige
 function toContent(input: CreateContributorDraft | UpdateContributorDraft, parentId: number, previousFlagHash?: string): DraftContent {
   switch (input.kind) {
     case "stage":
-      return { kind: "stage", zoneId: parentId, title: input.title, lessonContent: input.lessonContent };
+      return { kind: "stage", zoneId: parentId, title: input.title, lessonContent: input.lessonContent, xpReward: input.xpReward, quests: input.quests };
     case "zone":
       return { kind: "zone", regionId: parentId, title: input.title, description: input.description };
     case "quest":

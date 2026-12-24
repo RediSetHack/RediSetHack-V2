@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Check, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Window, Y2kButton, Y2kInput, Y2kTextarea, buttonClasses } from "@/components/y2k";
@@ -30,6 +30,7 @@ function QuestionCard({
   onMove: (direction: -1 | 1) => void;
   onDelete: () => void;
 }>) {
+  const controlId = useId();
   const patchOption = (optionId: string, text: string) =>
     onChange({ ...question, options: question.options.map((option) => (option.id === optionId ? { ...option, text } : option)) });
 
@@ -64,9 +65,9 @@ function QuestionCard({
         </div>
       </div>
 
-      <FormField id={`q-${question.id}-prompt`} label="Prompt" required>
+      <FormField id={`q-${controlId}-prompt`} label="Prompt" required>
         <Y2kTextarea
-          id={`q-${question.id}-prompt`}
+          id={`q-${controlId}-prompt`}
           value={question.prompt}
           onChange={(event) => onChange({ ...question, prompt: event.target.value })}
         />
@@ -82,7 +83,7 @@ function QuestionCard({
               <label className="flex items-center gap-1">
                 <input
                   type="radio"
-                  name={`correct-${question.id}`}
+                  name={`correct-${controlId}`}
                   checked={question.correctOptionId === option.id}
                   onChange={() => onChange({ ...question, correctOptionId: option.id })}
                   aria-label={`Mark option ${optionLetter(optionIndex)} correct`}

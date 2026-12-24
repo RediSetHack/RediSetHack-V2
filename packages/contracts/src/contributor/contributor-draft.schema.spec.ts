@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ContributorDraftStatusSchema, ReviewDecisionInputSchema } from "./contributor-draft.schema.js";
+import { CreateContributorDraftSchema, UpdateContributorDraftSchema, ContributorDraftStatusSchema, ReviewDecisionInputSchema } from "./contributor-draft.schema.js";
 
 describe("contributor moderation contracts", () => {
   it("accepts review decisions with a reason and rejects blank reasons", () => {
@@ -15,12 +15,10 @@ describe("contributor moderation contracts", () => {
 
 describe("draft kinds", () => {
   it("treats a body without kind as a stage lesson", async () => {
-    const { CreateContributorDraftSchema } = await import("./contributor-draft.schema.js");
     expect(CreateContributorDraftSchema.parse({ zoneId: 1, title: "Loops", lessonContent: [] })).toMatchObject({ kind: "stage", zoneId: 1 });
   });
 
   it("validates each kind against its own parent and fields", async () => {
-    const { CreateContributorDraftSchema, UpdateContributorDraftSchema } = await import("./contributor-draft.schema.js");
     expect(CreateContributorDraftSchema.safeParse({ kind: "zone", regionId: 2, title: "Recursion" }).success).toBe(true);
     expect(CreateContributorDraftSchema.safeParse({ kind: "zone", zoneId: 2, title: "Recursion" }).success).toBe(false);
     const quest = { kind: "quest", stageId: 3, title: "Quiz", timeLimitSeconds: 60, passingScore: 70, questions: [{ id: "q1", prompt: "2+2?", options: [{ id: "a", text: "4" }, { id: "b", text: "5" }], correctOptionId: "a" }] };
@@ -30,5 +28,31 @@ describe("draft kinds", () => {
     expect(CreateContributorDraftSchema.safeParse(ctf).success).toBe(false);
     expect(CreateContributorDraftSchema.safeParse({ ...ctf, flag: "FLAG{x}" }).success).toBe(true);
     expect(UpdateContributorDraftSchema.safeParse({ ...ctf, stageId: undefined, revision: 1 }).success).toBe(true);
+  });
+});
+
+describe("Stage proposals", () => {
+  const stage = { zoneId: 1, title: "Loops", lessonContent: [] };
+  const question = { id: "q", prompt: "Repeat?", options: [{ id: "a", text: "for" }, { id: "b", text: "if" }], correctOptionId: "a" };
+  const quest = { title: "Quiz", timeLimitSeconds: 5, passingScore: 70, xpReward: 200, questions: [question] };
+
+  it("defaults legacy lessons and accepts the proposal ceilings", () => {
+    expect(CreateContributorDraftSchema.parse(stage)).toMatchObject({ xpReward: 0, quests: [] });
+    expect(CreateContributorDraftSchema.parse({ ...stage, xpReward: 100, quests: [quest] })).toMatchObject({ xpReward: 100, quests: [quest] });
+  });
+
+  it.each([
+    { xpReward: 101 },
+    { quests: [{ ...quest, xpReward: 201 }] },
+    { quests: [{ ...quest, initialAssessment: true }] },
+    ...[
+      { correctOptionId: "" },
+      { correctOptionId: "missing" },
+      { options: [{ id: "a", text: "for" }, { id: "a", text: "if" }] },
+      { options: question.options.slice(0, 1) },
+    ].map((patch) => ({ quests: [{ ...quest, questions: [{ ...question, ...patch }] }] })),
+  ])("rejects invalid proposal %j", (patch) => {
+    expect(CreateContributorDraftSchema.safeParse({ ...stage, ...patch }).success).toBe(false);
+    expect(UpdateContributorDraftSchema.safeParse({ ...stage, revision: 1, ...patch }).success).toBe(false);
   });
 });

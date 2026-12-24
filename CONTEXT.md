@@ -33,7 +33,7 @@ An optional learning objective that designates an existing assessed activity (a 
 _Avoid_: Quest when referring to an optional objective (a Quest is the multiple-choice quiz).
 
 **Contributor**:
-A user whose trusted Clerk `publicMetadata.role` is `contributor` (admins may also author). Contributors own **Drafts**: private Lessons for a Stage-to-be inside a Zone, revised through numbered revisions and submitted for review as one specific revision, after which it is immutable. Drafts are never returned by learner APIs.
+A user whose trusted Clerk `publicMetadata.role` is `contributor` (admins may also author). A Contributor can propose a Stage inside a Zone through a private **Draft** containing a Lesson, zero or more Quests and proposed XP rewards for the Stage and each Quest. Contributors can also propose standalone Zones, Quests and CTF challenges. Each edit creates a numbered revision. Submission freezes that revision for review. Drafts are never returned by learner APIs.
 _Avoid_: Author, editor.
 
 **Quest Session**:

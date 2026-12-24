@@ -1,4 +1,4 @@
-import type { ContributorDraftKind, CreateContributorDraft, UpdateContributorDraft } from "@repo/contracts";
+import { StageProposalSchema, type StageProposal, type ContributorDraftKind, type CreateContributorDraft, type UpdateContributorDraft } from "@repo/contracts";
 import { toDraftBlocks, toLessonPayload, validateLessonBlocks, type LessonDraftBlock } from "@/components/admin/lesson-builder";
 import { newQuestion, validateQuestionSet, type AdminQuestion } from "@/lib/admin-helpers";
 import type { ContributorDraftItem, Region, Stage, Zone } from "@/lib/api-client";
@@ -6,7 +6,7 @@ import type { ContributorDraftItem, Region, Stage, Zone } from "@/lib/api-client
 export type CtfDifficulty = "beginner" | "intermediate" | "advanced";
 
 /** Everything the contributor editor can hold; only the current kind's fields are sent. */
-export type DraftForm = {
+export type DraftForm = StageProposal & {
   kind: ContributorDraftKind;
   /** Region for a Zone, Zone for a Stage, Stage for a Quest or CTF. Fixed once the draft exists. */
   parentId: number | null;
@@ -27,7 +27,7 @@ export type DraftForm = {
 
 export const DRAFT_KINDS: readonly { kind: ContributorDraftKind; label: string; parent: "region" | "zone" | "stage"; blurb: string }[] = [
   { kind: "zone", label: "Zone", parent: "region", blurb: "A new chapter in a Region of the map." },
-  { kind: "stage", label: "Stage", parent: "zone", blurb: "A Lesson inside a Zone." },
+  { kind: "stage", label: "Stage", parent: "zone", blurb: "A Lesson with optional Quests and proposed XP." },
   { kind: "quest", label: "Quest", parent: "stage", blurb: "A timed multiple-choice quiz for a Stage." },
   { kind: "ctf", label: "CTF", parent: "stage", blurb: "A capture-the-flag challenge linked to a Stage." },
 ];
@@ -38,6 +38,8 @@ export function blankForm(kind: ContributorDraftKind): DraftForm {
   return {
     kind,
     parentId: null,
+    xpReward: 0,
+    quests: [],
     title: "",
     description: "",
     lesson: toDraftBlocks([{ type: "text", content: "" }]),
@@ -62,7 +64,7 @@ export function formFromDraft(draft: ContributorDraftItem): DraftForm {
   const form = { ...blankForm(draft.kind), parentId: parentIdOf(draft), title: draft.title };
   switch (draft.kind) {
     case "stage":
-      return { ...form, lesson: toDraftBlocks(draft.lessonContent as Record<string, unknown>[]) };
+      return { ...form, xpReward: draft.xpReward, quests: draft.quests, lesson: toDraftBlocks(draft.lessonContent as Record<string, unknown>[]) };
     case "zone":
       return { ...form, description: draft.description };
     case "quest":
@@ -78,6 +80,19 @@ export function validateForm(form: DraftForm, isNew: boolean): string[] {
   if (isNew && form.parentId === null) errors.push(`Pick a ${kindInfo(form.kind).parent} for this ${kindInfo(form.kind).label}.`);
   if (!form.title.trim()) errors.push("Title is required.");
   if (form.kind === "stage" && Object.keys(validateLessonBlocks(form.lesson)).length > 0) errors.push("Fix the highlighted lesson blocks.");
+  if (form.kind === "stage") {
+    const proposal = StageProposalSchema.safeParse(form);
+    if (!proposal.success) {
+      for (const issue of proposal.error.issues) {
+        const [, index, field] = issue.path;
+        if (typeof index !== "number") errors.push("Stage XP must be a whole number from 0 to 100.");
+        else {
+          const label = { title: "Title", timeLimitSeconds: "Time limit", passingScore: "Passing score", xpReward: "Quest XP", questions: "Questions" }[String(field)] ?? "Quest";
+          errors.push(`Quest ${index + 1} · ${label}: ${issue.message}`);
+        }
+      }
+    }
+  }
   if (form.kind === "quest") {
     if (form.timeLimitSeconds < 10 || form.timeLimitSeconds > 3600) errors.push("Time limit must be between 10 and 3600 seconds.");
     if (form.passingScore < 0 || form.passingScore > 100) errors.push("Passing score must be between 0 and 100.");
@@ -97,7 +112,7 @@ function body(form: DraftForm) {
   switch (form.kind) {
     case "stage":
       // The builder only offers authored block types; the API re-validates them.
-      return { kind: "stage" as const, title: form.title, lessonContent: toLessonPayload(form.lesson) as Extract<CreateContributorDraft, { kind: "stage" }>["lessonContent"] };
+      return { kind: "stage" as const, title: form.title, xpReward: form.xpReward, quests: form.quests, lessonContent: toLessonPayload(form.lesson) as Extract<CreateContributorDraft, { kind: "stage" }>["lessonContent"] };
     case "zone":
       return { kind: "zone" as const, title: form.title, description: form.description };
     case "quest":

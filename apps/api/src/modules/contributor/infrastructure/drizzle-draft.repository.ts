@@ -16,7 +16,7 @@ function toColumns(content: DraftContent) {
   const base = { kind, title, regionId: null as number | null, zoneId: null as number | null, stageId: null as number | null, lessonContent: [] as unknown, details: {} as Record<string, unknown> };
   switch (content.kind) {
     case "stage":
-      return { ...base, zoneId: content.zoneId, lessonContent: content.lessonContent };
+      return { ...base, ...content };
     case "zone":
       return { ...base, regionId: content.regionId, details: { description: content.description } };
     case "quest": {
@@ -40,7 +40,7 @@ function toContent(row: DraftRow): DraftContent {
     case "ctf":
       return { kind: "ctf", stageId: row.stageId!, title: row.title, ...(d as Omit<Extract<DraftContent, { kind: "ctf" }>, "kind" | "stageId" | "title">) };
     default:
-      return { kind: "stage", zoneId: row.zoneId!, title: row.title, lessonContent: row.lessonContent as Extract<DraftContent, { kind: "stage" }>["lessonContent"] };
+      return { kind: "stage", zoneId: row.zoneId!, title: row.title, xpReward: row.xpReward, quests: row.quests as DraftReviewRecord["quests"], lessonContent: row.lessonContent as Extract<DraftContent, { kind: "stage" }>["lessonContent"] };
   }
 }
 
@@ -119,11 +119,14 @@ async function archive(tx: Tx, kind: string, id: number): Promise<boolean> {
 function snapshotDetails(content: DraftContent): Record<string, unknown> {
   const { kind: _k, title: _t, ...rest } = publicContent(content) as Record<string, unknown>;
   delete rest.lessonContent;
+  delete rest.quests;
+  delete rest.xpReward;
   return rest;
 }
 
 const toReview = (row: typeof contributorDraftReviews.$inferSelect): DraftReviewRecord => ({
   ...row,
+  quests: row.quests as DraftReviewRecord["quests"],
   lessonContent: row.lessonContent as DraftReviewRecord["lessonContent"],
   decision: row.decision as DraftReviewRecord["decision"],
 });
@@ -217,6 +220,7 @@ export class DrizzleDraftRepository implements DraftRepository {
         revision: draft.submittedRevision!,
         title: draft.title,
         lessonContent: draft.lessonContent,
+        xpReward: draft.xpReward, quests: draft.quests,
         details: snapshotDetails(content),
         decision: input.decision,
         reviewerId,
@@ -237,7 +241,8 @@ export class DrizzleDraftRepository implements DraftRepository {
       if (!draft || !approved?.publishedId) return null;
       if (!(await archive(tx, draft.kind, approved.publishedId))) return null;
       const [review] = await tx.insert(contributorDraftReviews).values({
-        draftId: id, revision: approved.revision, title: approved.title, lessonContent: approved.lessonContent, details: approved.details,
+        draftId: id, revision: approved.revision, title: approved.title, lessonContent: approved.lessonContent,
+        xpReward: approved.xpReward, quests: approved.quests, details: approved.details,
         decision: "unpublished", reviewerId, reason, publishedId: approved.publishedId, publishedStageId: approved.publishedStageId,
       }).returning();
       return toReview(review!);

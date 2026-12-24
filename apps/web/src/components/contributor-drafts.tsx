@@ -26,6 +26,7 @@ import {
   type CtfDifficulty,
   type DraftForm,
 } from "@/lib/contributor-draft-form";
+import { newQuestion } from "@/lib/admin-helpers";
 import { draftStatusChip } from "@/lib/draft-status";
 import { FieldLabel, StatusChip, Window, Y2kButton, Y2kInput, Y2kSelect, Y2kTextarea } from "@/components/y2k";
 import { FeedbackState } from "@/components/y2k-dialog";
@@ -35,6 +36,46 @@ function Field({ id, label, children }: Readonly<{ id: string; label: string; ch
     <div>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       {children}
+    </div>
+  );
+}
+
+type ProposedQuest = DraftForm["quests"][number];
+
+export function StageQuests({ quests, onChange }: Readonly<{ quests: ProposedQuest[]; onChange: (quests: ProposedQuest[]) => void }>) {
+  return (
+    <div className="space-y-4">
+      {quests.map((quest, index) => {
+        const id = `draft-quest-${index}`;
+        const patch = (fields: Partial<ProposedQuest>) => onChange(quests.map((item, i) => i === index ? { ...item, ...fields } : item));
+        return (
+          <fieldset key={id} className="space-y-3 border-2 border-border p-3">
+            <legend className="font-pixel text-xs">Quest {index + 1}</legend>
+            <Field id={id} label="Quest title">
+              <Y2kInput id={id} value={quest.title} onChange={(e) => patch({ title: e.target.value })} />
+            </Field>
+            <Field id={id + "-description"} label="Description (optional)">
+              <Y2kTextarea id={id + "-description"} value={quest.description} onChange={(e) => patch({ description: e.target.value })} />
+            </Field>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {([
+                ["timeLimitSeconds", "Time limit (seconds)", 1, undefined],
+                ["passingScore", "Passing score (%)", 0, 100],
+                ["xpReward", "Quest XP", 0, 200],
+              ] as const).map(([field, label, min, max]) => (
+                <Field key={field} id={id + field} label={label}>
+                  <Y2kInput id={id + field} type="number" min={min} max={max} value={quest[field]} onChange={(e) => patch({ [field]: Number(e.target.value) })} />
+                </Field>
+              ))}
+            </div>
+            <QuestionBuilder questions={quest.questions} onChange={(questions) => patch({ questions })} />
+            <Y2kButton type="button" variant="danger" onClick={() => onChange(quests.filter((_, i) => i !== index))}>REMOVE QUEST</Y2kButton>
+          </fieldset>
+        );
+      })}
+      <Y2kButton type="button" variant="secondary" onClick={() => onChange([...quests, {
+        title: "", description: "", timeLimitSeconds: 60, passingScore: 70, xpReward: 0, questions: [newQuestion()],
+      }])}>ADD QUEST</Y2kButton>
     </div>
   );
 }
@@ -49,6 +90,10 @@ function KindFields({ form, set, locked, isNew }: Readonly<{ form: DraftForm; se
           <legend className="font-pixel text-[10px]">LESSON</legend>
           <p className="font-body text-xs font-bold text-muted-foreground">Add text, code, image and exercise blocks. Use PREVIEW LESSON to see it as learners will.</p>
           <LessonBuilder blocks={form.lesson} onChange={(lesson) => set({ lesson })} errors={lessonErrors} />
+          <Field id="stage-xp" label="Proposed Stage XP">
+            <Y2kInput id="stage-xp" type="number" min={0} max={100} value={form.xpReward} onChange={(e) => set({ xpReward: Number(e.target.value) })} />
+          </Field>
+          <StageQuests quests={form.quests} onChange={(quests) => set({ quests })} />
         </fieldset>
       );
     case "zone":
@@ -134,7 +179,7 @@ export function ContributorDrafts({ apiUrl, initial }: Readonly<{ apiUrl: string
       const saved = await action((await getToken()) ?? "");
       setDrafts((all) => (all.some((d) => d.id === saved.id) ? all.map((d) => (d.id === saved.id ? saved : d)) : [...all, saved]));
       setSelectedId(saved.id);
-      set({ flag: "" });
+      setForm(formFromDraft(saved));
       setNotice(done.replace("{revision}", String(saved.revision)));
     } catch (e) {
       setErrors([e instanceof ApiError ? e.message : "Something went wrong. Try again."]);
@@ -152,7 +197,18 @@ export function ContributorDrafts({ apiUrl, initial }: Readonly<{ apiUrl: string
       "Saved as revision {revision}.",
     );
   };
-  const submit = () => selected && void run((token) => submitContributorDraft(apiUrl, token, selected.id, selected.revision), "Revision {revision} submitted for review.");
+  const submit = () => {
+    if (!selected) return;
+    if (selected.kind === "stage") {
+      const problems = validateForm(form, false);
+      if (problems.length) return setErrors(problems);
+      const saved = toUpdateInput(formFromDraft(selected), selected.revision);
+      if (JSON.stringify(saved) !== JSON.stringify(toUpdateInput(form, selected.revision))) {
+        return setErrors(["Save your changes before submitting this revision."]);
+      }
+    }
+    void run((token) => submitContributorDraft(apiUrl, token, selected.id, selected.revision), "Revision {revision} submitted for review.");
+  };
 
   const info = kindInfo(form.kind);
 
