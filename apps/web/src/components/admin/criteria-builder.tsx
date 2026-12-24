@@ -3,8 +3,7 @@
 import type { BadgeCriteria } from "@repo/contracts";
 import { useState } from "react";
 import { ChevronsUpDown } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Y2kInput, Y2kSelect, buttonClasses } from "@/components/y2k";
+import { Button, Input, Select } from "@/components/neo";
 import { FormField } from "@/components/admin/form-controls";
 import { criteriaToSentence } from "@/lib/admin-helpers";
 
@@ -61,10 +60,11 @@ export function CriteriaBuilder({
   const targetsForTrigger = TARGETS.filter((candidate) => candidate.trigger === value.trigger);
 
   return (
-    <div className="flex flex-col gap-3 border-2 border-border bg-window-body p-3 shadow-[2px_2px_0_var(--border)]">
+    <div className="flex flex-col gap-3 border-2 border-(--neo-ink) bg-(--neo-surface) p-3 rounded-(--neo-radius-md)">
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField id="criteria-trigger" label="Trigger" required>
-          <Y2kSelect
+          <Select
+            label={null}
             id="criteria-trigger"
             value={value.trigger}
             onChange={(event) => {
@@ -78,33 +78,49 @@ export function CriteriaBuilder({
                 {trigger.label}
               </option>
             ))}
-          </Y2kSelect>
+          </Select>
         </FormField>
 
         <FormField id="criteria-target" label="Target" required>
-          <Y2kSelect id="criteria-target" value={value.target} onChange={(event) => onChange({ ...value, target: event.target.value })}>
+          <Select
+            label={null}
+            id="criteria-target"
+            value={value.target}
+            onChange={(event) => onChange({ ...value, target: event.target.value })}
+          >
             {targetsForTrigger.map((target) => (
               <option key={target.value} value={target.value}>
                 {target.label}
               </option>
             ))}
-          </Y2kSelect>
+          </Select>
         </FormField>
 
         {value.trigger === "category" ? (
-          <FormField id="criteria-zone" label="Zone" required hint={<span className="font-body text-xs text-muted-foreground">The Zone a learner must fully complete.</span>}>
-            <Y2kSelect id="criteria-zone" value={String(value.zoneId)} onChange={(event) => onChange({ ...value, zoneId: Number(event.target.value) })}>
+          <FormField
+            id="criteria-zone"
+            label="Zone"
+            required
+            hint={<span className="text-xs text-(--neo-muted)">The Zone a learner must fully complete.</span>}
+          >
+            <Select
+              label={null}
+              id="criteria-zone"
+              value={String(value.zoneId)}
+              onChange={(event) => onChange({ ...value, zoneId: Number(event.target.value) })}
+            >
               <option value="0">Select a Zone…</option>
               {zoneOptions.map((zone) => (
                 <option key={zone.value} value={zone.value}>
                   {zone.label}
                 </option>
               ))}
-            </Y2kSelect>
+            </Select>
           </FormField>
         ) : (
           <FormField id="criteria-threshold" label="Threshold" required>
-            <Y2kInput
+            <Input
+              label={null}
               id="criteria-threshold"
               type="number"
               min={1}
@@ -115,22 +131,23 @@ export function CriteriaBuilder({
         )}
       </div>
 
-      <output className="block border-2 border-dashed border-border px-3 py-2 font-pixel-lg text-lg leading-snug text-foreground">
+      <output className="block border-2 border-dashed border-(--neo-ink) px-3 py-2 font-semibold text-lg leading-snug text-(--neo-ink)">
         {exhaustive}
       </output>
 
       <div>
-        <button
+        <Button
+          variant="ghost"
           type="button"
           aria-expanded={showRaw}
           onClick={() => setShowRaw((visible) => !visible)}
-          className={cn(buttonClasses("ghost"), "gap-1")}
+          className="gap-1"
         >
           <ChevronsUpDown aria-hidden="true" className="size-3" />
           Raw JSON
-        </button>
+        </Button>
         {showRaw && (
-          <pre className="mt-2 overflow-x-auto border-2 border-border bg-white p-2 font-mono text-xs">
+          <pre className="mt-2 overflow-x-auto border-2 border-(--neo-ink) bg-(--neo-surface) p-2 font-mono text-xs">
             {JSON.stringify(criteria, null, 2)}
           </pre>
         )}
@@ -142,7 +159,5 @@ export function CriteriaBuilder({
 /** Preserve saved criteria when opening the edit form. */
 export function toCriteriaValue(criteria?: BadgeCriteria): CriteriaValue {
   if (!criteria) return { trigger: "cumulative", target: "stage_completions", threshold: 5, zoneId: 0 };
-  return criteria.trigger === "category"
-    ? { ...criteria, threshold: 1 }
-    : { ...criteria, zoneId: 0 };
+  return criteria.trigger === "category" ? { ...criteria, threshold: 1 } : { ...criteria, zoneId: 0 };
 }

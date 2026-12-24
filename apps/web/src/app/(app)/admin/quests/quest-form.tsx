@@ -7,7 +7,7 @@ import { QuestionBuilder } from "@/components/admin/question-builder";
 import { API_URL, useCatalog, useToken } from "@/components/admin/use-catalog";
 import { useAdminAccess } from "@/components/admin/admin-access";
 import { ApiError, deleteAdminQuest, getAdminQuest } from "@/lib/api-client";
-import { Y2kInput, Y2kTextarea, Y2kSelect } from "@/components/y2k";
+import { Input, Textarea, Select } from "@/components/neo";
 import { fieldText, newQuestion, validateQuestionSet, type AdminQuestion } from "@/lib/admin-helpers";
 import { formatMmSs } from "@/lib/format";
 
@@ -23,7 +23,16 @@ type QuestValues = {
 };
 
 function questInitial(
-  quest?: { id: number; stageId: number; title: string; description: string | null; timeLimitSeconds: number; passingScore: number; xpReward: number; questions?: unknown },
+  quest?: {
+    id: number;
+    stageId: number;
+    title: string;
+    description: string | null;
+    timeLimitSeconds: number;
+    passingScore: number;
+    xpReward: number;
+    questions?: unknown;
+  },
   presetStageId?: number,
 ): QuestValues {
   const raw = Array.isArray(quest?.questions) ? (quest!.questions as AdminQuestion[]) : [];
@@ -35,7 +44,10 @@ function questInitial(
     timeLimitSeconds: quest?.timeLimitSeconds ?? 60,
     passingScore: quest?.passingScore ?? 70,
     xpReward: quest?.xpReward ?? 0,
-    questions: raw.length > 0 ? raw.map((q) => ({ ...q, options: q.options.map((option) => ({ ...option })) })) : [newQuestion()],
+    questions:
+      raw.length > 0
+        ? raw.map((q) => ({ ...q, options: q.options.map((option) => ({ ...option })) }))
+        : [newQuestion()],
   };
 }
 
@@ -45,7 +57,9 @@ export function QuestForm({ mode, id }: Readonly<{ mode: "create" | "edit"; id?:
   const { report } = useAdminAccess();
   const catalog = useCatalog(auth, { stages: true });
   const [initial, setInitial] = useState<QuestValues | null>(mode === "create" ? questInitial() : null);
-  const [status, setStatus] = useState<"loading" | "not-found" | "error" | "ready">(mode === "create" ? "ready" : "loading");
+  const [status, setStatus] = useState<"loading" | "not-found" | "error" | "ready">(
+    mode === "create" ? "ready" : "loading",
+  );
 
   useEffect(() => {
     if (mode !== "edit" || !id || !token) return;
@@ -89,43 +103,93 @@ export function QuestForm({ mode, id }: Readonly<{ mode: "create" | "edit"; id?:
     values,
     set,
     errors,
-  }: Readonly<{ values: Record<string, unknown>; set: (key: string, value: unknown) => void; errors: Record<string, string> }>) => (
+  }: Readonly<{
+    values: Record<string, unknown>;
+    set: (key: string, value: unknown) => void;
+    errors: Record<string, string>;
+  }>) => (
     <div className="flex flex-col gap-4">
       <FormField id="quest-stage" label="Stage" required error={errors.stageId}>
-        <Y2kSelect id="quest-stage" value={fieldText(values.stageId, "0")} onChange={(event) => set("stageId", Number(event.target.value))}>
+        <Select
+          label={null}
+          id="quest-stage"
+          value={fieldText(values.stageId, "0")}
+          onChange={(event) => set("stageId", Number(event.target.value))}
+        >
           <option value="0">Select a Stage…</option>
           {stageOptions.map((stage) => (
             <option key={stage.value} value={stage.value}>
               {stage.label}
             </option>
           ))}
-        </Y2kSelect>
+        </Select>
       </FormField>
       <FormField id="quest-title" label="Title" required error={errors.title}>
-        <Y2kInput id="quest-title" value={fieldText(values.title, "")} onChange={(event) => set("title", event.target.value)} />
+        <Input
+          label={null}
+          id="quest-title"
+          value={fieldText(values.title, "")}
+          onChange={(event) => set("title", event.target.value)}
+        />
       </FormField>
       <FormField id="quest-description" label="Description" error={errors.description}>
-        <Y2kTextarea id="quest-description" value={fieldText(values.description, "")} onChange={(event) => set("description", event.target.value)} />
+        <Textarea
+          label={null}
+          id="quest-description"
+          value={fieldText(values.description, "")}
+          onChange={(event) => set("description", event.target.value)}
+        />
       </FormField>
       <div className="grid gap-4 sm:grid-cols-3">
-        <FormField id="quest-time" label="Time limit (seconds)" required error={errors.timeLimitSeconds} hint={<span className="font-body text-xs text-muted-foreground">{formatMmSs(Number(values.timeLimitSeconds ?? 0))}</span>}>
-          <Y2kInput id="quest-time" type="number" min={1} value={Number(values.timeLimitSeconds ?? 60)} onChange={(event) => set("timeLimitSeconds", Number(event.target.value))} />
+        <FormField
+          id="quest-time"
+          label="Time limit (seconds)"
+          required
+          error={errors.timeLimitSeconds}
+          hint={<span className="text-xs text-(--neo-muted)">{formatMmSs(Number(values.timeLimitSeconds ?? 0))}</span>}
+        >
+          <Input
+            label={null}
+            id="quest-time"
+            type="number"
+            min={1}
+            value={Number(values.timeLimitSeconds ?? 60)}
+            onChange={(event) => set("timeLimitSeconds", Number(event.target.value))}
+          />
         </FormField>
         <FormField id="quest-passing" label="Passing %" required error={errors.passingScore}>
-          <Y2kInput id="quest-passing" type="number" min={0} max={100} value={Number(values.passingScore ?? 70)} onChange={(event) => set("passingScore", Number(event.target.value))} />
+          <Input
+            label={null}
+            id="quest-passing"
+            type="number"
+            min={0}
+            max={100}
+            value={Number(values.passingScore ?? 70)}
+            onChange={(event) => set("passingScore", Number(event.target.value))}
+          />
         </FormField>
         <FormField id="quest-xp" label="XP reward" required error={errors.xpReward}>
-          <Y2kInput id="quest-xp" type="number" min={0} value={Number(values.xpReward ?? 0)} onChange={(event) => set("xpReward", Number(event.target.value))} />
+          <Input
+            label={null}
+            id="quest-xp"
+            type="number"
+            min={0}
+            value={Number(values.xpReward ?? 0)}
+            onChange={(event) => set("xpReward", Number(event.target.value))}
+          />
         </FormField>
       </div>
-      <div className="border-t-2 border-border pt-4">
-        <QuestionBuilder questions={(values.questions as AdminQuestion[]) ?? []} onChange={(next) => set("questions", next)} />
+      <div className="border-t-2 border-(--neo-ink) pt-4">
+        <QuestionBuilder
+          questions={(values.questions as AdminQuestion[]) ?? []}
+          onChange={(next) => set("questions", next)}
+        />
       </div>
     </div>
   );
 
   return (
-    <FormShell title={mode === "create" ? "NEW_QUEST.EXE" : "EDIT_QUEST.EXE"} entityName={initial.title}>
+    <FormShell title={mode === "create" ? "new quest" : "edit quest"} entityName={initial.title}>
       <ResourceForm
         resource="Quest"
         mode={mode}

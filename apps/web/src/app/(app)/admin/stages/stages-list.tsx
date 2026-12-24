@@ -11,7 +11,10 @@ export function StagesList() {
   const catalog = useCatalog(auth, { stages: true, quests: true });
 
   const regionByZone = useMemo(() => new Map(catalog.zones.map((zone) => [zone.id, zone.regionId])), [catalog.zones]);
-  const regionName = useMemo(() => new Map(catalog.regions.map((region) => [region.id, region.name])), [catalog.regions]);
+  const regionName = useMemo(
+    () => new Map(catalog.regions.map((region) => [region.id, region.name])),
+    [catalog.regions],
+  );
   const zoneName = useMemo(() => new Map(catalog.zones.map((zone) => [zone.id, zone.name])), [catalog.zones]);
   const questStageIds = useMemo(() => new Set(catalog.quests.map((quest) => quest.stageId)), [catalog.quests]);
 
@@ -20,12 +23,14 @@ export function StagesList() {
     {
       key: "zone",
       header: "Zone (Region › Zone)",
-      sortValue: (row) => `${regionName.get(regionByZone.get(row.zoneId) ?? -1) ?? ""} ${zoneName.get(row.zoneId) ?? ""}`,
-      render: (row) => `${regionName.get(regionByZone.get(row.zoneId) ?? -1) ?? "?"} › ${zoneName.get(row.zoneId) ?? "#" + row.zoneId}`,
+      sortValue: (row) =>
+        `${regionName.get(regionByZone.get(row.zoneId) ?? -1) ?? ""} ${zoneName.get(row.zoneId) ?? ""}`,
+      render: (row) =>
+        `${regionName.get(regionByZone.get(row.zoneId) ?? -1) ?? "?"} › ${zoneName.get(row.zoneId) ?? "#" + row.zoneId}`,
     },
     { key: "xp", header: "XP reward", sortValue: (row) => row.xpReward, render: (row) => formatXp(row.xpReward) },
     { key: "sortOrder", header: "Sort order", sortValue: (row) => row.sortOrder, render: (row) => row.sortOrder },
-    { key: "quest", header: "Has Quest", render: (row) => questStageIds.has(row.id) ? "Yes" : "No" },
+    { key: "quest", header: "Has Quest", render: (row) => (questStageIds.has(row.id) ? "Yes" : "No") },
   ];
 
   const filters: readonly ListFilter<Stage>[] = [
@@ -39,23 +44,24 @@ export function StagesList() {
     {
       key: "zone",
       label: "Zone",
-      options: (selected) => catalog.zones
-        .filter((zone) => !selected.region || zone.regionId === Number(selected.region))
-        .map((zone) => ({ value: String(zone.id), label: zone.name })),
+      options: (selected) =>
+        catalog.zones
+          .filter((zone) => !selected.region || zone.regionId === Number(selected.region))
+          .map((zone) => ({ value: String(zone.id), label: zone.name })),
       match: (row, value) => value === null || row.zoneId === Number(value),
     },
   ];
 
   return (
     <ResourceList<Stage>
-      title="STAGES.EXE"
+      title="stages"
       rows={catalog.stages}
       columns={columns}
       filters={filters}
       searchPlaceholder="Search Stages…"
       haystack={(row) => `${row.title} ${row.slug} ${zoneName.get(row.zoneId) ?? ""}`}
       newHref="/admin/stages/new"
-      newLabel="NEW STAGE"
+      newLabel="new stage"
       emptyMessage="No Stages yet — create the first one."
       loading={catalog.loading}
       error={catalog.error}

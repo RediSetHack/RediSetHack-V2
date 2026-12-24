@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { ResourceForm } from "@/components/admin/resource-form";
 import { EditLoadState, FormField, FormShell } from "@/components/admin/form-controls";
-import { AvatarOrInitial, Y2kInput, Y2kTextarea } from "@/components/y2k";
+import { Avatar, Input, Textarea } from "@/components/neo";
 import { API_URL, useToken } from "@/components/admin/use-catalog";
 import { useAdminAccess } from "@/components/admin/admin-access";
 import { ApiError, deleteAdminCharacter, getAdminCharacter } from "@/lib/api-client";
@@ -11,7 +11,13 @@ import { fieldText, nextSlug } from "@/lib/admin-helpers";
 
 type CharacterValues = { id: number; name: string; slug: string; description: string; imageUrl: string };
 
-function characterInitial(character?: { id: number; name: string; slug: string; description: string | null; imageUrl: string | null }): CharacterValues {
+function characterInitial(character?: {
+  id: number;
+  name: string;
+  slug: string;
+  description: string | null;
+  imageUrl: string | null;
+}): CharacterValues {
   return {
     id: character?.id ?? 0,
     name: character?.name ?? "",
@@ -25,7 +31,9 @@ export function CharacterForm({ mode, id }: Readonly<{ mode: "create" | "edit"; 
   const { token } = useToken();
   const { report } = useAdminAccess();
   const [initial, setInitial] = useState<CharacterValues | null>(mode === "create" ? characterInitial() : null);
-  const [status, setStatus] = useState<"loading" | "not-found" | "error" | "ready">(mode === "create" ? "ready" : "loading");
+  const [status, setStatus] = useState<"loading" | "not-found" | "error" | "ready">(
+    mode === "create" ? "ready" : "loading",
+  );
 
   useEffect(() => {
     if (mode !== "edit" || !id || !token) return;
@@ -59,10 +67,15 @@ export function CharacterForm({ mode, id }: Readonly<{ mode: "create" | "edit"; 
     values,
     set,
     errors,
-  }: Readonly<{ values: Record<string, unknown>; set: (key: string, value: unknown) => void; errors: Record<string, string> }>) => (
+  }: Readonly<{
+    values: Record<string, unknown>;
+    set: (key: string, value: unknown) => void;
+    errors: Record<string, string>;
+  }>) => (
     <div className="flex flex-col gap-4">
       <FormField id="character-name" label="Name" required error={errors.name}>
-        <Y2kInput
+        <Input
+          label={null}
           id="character-name"
           value={fieldText(values.name, "")}
           onChange={(event) => {
@@ -72,24 +85,39 @@ export function CharacterForm({ mode, id }: Readonly<{ mode: "create" | "edit"; 
         />
       </FormField>
       <FormField id="character-slug" label="Slug" required error={errors.slug}>
-        <Y2kInput id="character-slug" value={fieldText(values.slug, "")} onChange={(event) => set("slug", event.target.value)} />
+        <Input
+          label={null}
+          id="character-slug"
+          value={fieldText(values.slug, "")}
+          onChange={(event) => set("slug", event.target.value)}
+        />
       </FormField>
       <FormField id="character-description" label="Description" error={errors.description}>
-        <Y2kTextarea id="character-description" value={fieldText(values.description, "")} onChange={(event) => set("description", event.target.value)} />
+        <Textarea
+          label={null}
+          id="character-description"
+          value={fieldText(values.description, "")}
+          onChange={(event) => set("description", event.target.value)}
+        />
       </FormField>
       <div className="flex items-end gap-3">
         <div className="flex-1">
           <FormField id="character-image" label="Image URL" error={errors.imageUrl}>
-            <Y2kInput id="character-image" value={fieldText(values.imageUrl, "")} onChange={(event) => set("imageUrl", event.target.value)} />
+            <Input
+              label={null}
+              id="character-image"
+              value={fieldText(values.imageUrl, "")}
+              onChange={(event) => set("imageUrl", event.target.value)}
+            />
           </FormField>
         </div>
-        <AvatarOrInitial src={fieldText(values.imageUrl, "") || null} name={fieldText(values.name, "?")} className="size-16" />
+        <Avatar src={fieldText(values.imageUrl, "") || undefined} name={fieldText(values.name, "?")} />
       </div>
     </div>
   );
 
   return (
-    <FormShell title={mode === "create" ? "NEW_CHARACTER.EXE" : "EDIT_CHARACTER.EXE"} entityName={initial.name}>
+    <FormShell title={mode === "create" ? "new character" : "edit character"} entityName={initial.name}>
       <ResourceForm
         resource="Character"
         mode={mode}

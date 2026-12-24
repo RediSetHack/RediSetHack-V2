@@ -15,3 +15,9 @@ it("finishes every staggered card reveal by the time the card fully enters view"
     "entry 30% entry 100%",
   ]);
 });
+
+it("gives plain Neo links, buttons and disclosures an ink keyboard outline", () => {
+  const rule = css.split(".neo-page :is(a, button, summary):not(.neo-press):focus-visible {")[1]?.split("}")[0];
+  expect(rule).toContain("outline: 3px solid var(--neo-ink)");
+  expect(rule).toContain("outline-offset: 2px");
+});

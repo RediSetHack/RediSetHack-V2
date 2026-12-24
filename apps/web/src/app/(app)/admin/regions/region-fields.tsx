@@ -1,6 +1,6 @@
 "use client";
 
-import { Y2kInput, Y2kTextarea } from "@/components/y2k";
+import { Input, Textarea } from "@/components/neo";
 import { FormField } from "@/components/admin/form-controls";
 import { fieldText, nextSlug } from "@/lib/admin-helpers";
 
@@ -12,7 +12,13 @@ export type RegionValues = {
   sortOrder: number;
 };
 
-export function regionInitial(region?: { id: number; name: string; slug: string; description: string | null; sortOrder: number }): RegionValues {
+export function regionInitial(region?: {
+  id: number;
+  name: string;
+  slug: string;
+  description: string | null;
+  sortOrder: number;
+}): RegionValues {
   return {
     id: region?.id ?? 0,
     name: region?.name ?? "",
@@ -26,11 +32,16 @@ export function regionFields({
   values,
   set,
   errors,
-}: Readonly<{ values: Record<string, unknown>; set: (key: string, value: unknown) => void; errors: Record<string, string> }>) {
+}: Readonly<{
+  values: Record<string, unknown>;
+  set: (key: string, value: unknown) => void;
+  errors: Record<string, string>;
+}>) {
   return (
     <div className="flex flex-col gap-4">
       <FormField id="region-name" label="Name" required error={errors.name}>
-        <Y2kInput
+        <Input
+          label={null}
           id="region-name"
           value={fieldText(values.name, "")}
           onChange={(event) => {
@@ -39,14 +50,36 @@ export function regionFields({
           }}
         />
       </FormField>
-      <FormField id="region-slug" label="Slug" required error={errors.slug} hint={<span className="font-body text-xs text-muted-foreground">Auto-filled from the name; lowercase-kebab, unique.</span>}>
-        <Y2kInput id="region-slug" value={fieldText(values.slug, "")} onChange={(event) => set("slug", event.target.value)} />
+      <FormField
+        id="region-slug"
+        label="Slug"
+        required
+        error={errors.slug}
+        hint={<span className="text-xs text-(--neo-muted)">Auto-filled from the name; lowercase-kebab, unique.</span>}
+      >
+        <Input
+          label={null}
+          id="region-slug"
+          value={fieldText(values.slug, "")}
+          onChange={(event) => set("slug", event.target.value)}
+        />
       </FormField>
       <FormField id="region-description" label="Description" error={errors.description}>
-        <Y2kTextarea id="region-description" value={fieldText(values.description, "")} onChange={(event) => set("description", event.target.value)} />
+        <Textarea
+          label={null}
+          id="region-description"
+          value={fieldText(values.description, "")}
+          onChange={(event) => set("description", event.target.value)}
+        />
       </FormField>
       <FormField id="region-sort" label="Sort order" error={errors.sortOrder}>
-        <Y2kInput id="region-sort" type="number" value={Number(values.sortOrder ?? 0)} onChange={(event) => set("sortOrder", Number(event.target.value))} />
+        <Input
+          label={null}
+          id="region-sort"
+          type="number"
+          value={Number(values.sortOrder ?? 0)}
+          onChange={(event) => set("sortOrder", Number(event.target.value))}
+        />
       </FormField>
     </div>
   );

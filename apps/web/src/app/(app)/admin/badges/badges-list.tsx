@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AvatarOrInitial } from "@/components/y2k";
+import { Avatar } from "@/components/neo";
 import { ResourceList, type ListColumn, type ListFilter } from "@/components/admin/resource-list";
 import { API_URL } from "@/components/admin/use-catalog";
 import { deleteAdminBadge, getBadgeDefinitions, type BadgeDefinition } from "@/lib/api-client";
@@ -37,10 +37,20 @@ export function BadgesList() {
   }, [version]);
 
   const columns: readonly ListColumn<BadgeDefinition>[] = [
-    { key: "image", header: "Image", render: (row) => <AvatarOrInitial src={row.imageUrl} name={row.name} className="size-9" /> },
+    { key: "image", header: "Image", render: (row) => <Avatar src={row.imageUrl ?? undefined} name={row.name} /> },
     { key: "name", header: "Name", sortValue: (row) => row.name, render: (row) => row.name },
-    { key: "slug", header: "Slug", sortValue: (row) => row.slug, render: (row) => <code className="font-mono text-xs">{row.slug}</code> },
-    { key: "criteria", header: "Criteria summary", sortValue: (row) => row.criteria.trigger, render: (row) => criteriaSummary(row.criteria) },
+    {
+      key: "slug",
+      header: "Slug",
+      sortValue: (row) => row.slug,
+      render: (row) => <code className="font-mono text-xs">{row.slug}</code>,
+    },
+    {
+      key: "criteria",
+      header: "Criteria summary",
+      sortValue: (row) => row.criteria.trigger,
+      render: (row) => criteriaSummary(row.criteria),
+    },
   ];
 
   const filters: readonly ListFilter<BadgeDefinition>[] = [
@@ -58,14 +68,14 @@ export function BadgesList() {
 
   return (
     <ResourceList<BadgeDefinition>
-      title="BADGES.EXE"
+      title="badges"
       rows={rows}
       columns={columns}
       filters={filters}
       searchPlaceholder="Search Badges…"
       haystack={(row) => `${row.name} ${row.slug} ${criteriaSummary(row.criteria)}`}
       newHref="/admin/badges/new"
-      newLabel="NEW BADGE"
+      newLabel="new badge"
       emptyMessage="No Badges yet — create the first one."
       loading={loading}
       error={error}

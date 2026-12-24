@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest";
 import { toCriteria, toCriteriaValue } from "./criteria-builder";
 import type { BadgeCriteria } from "@repo/contracts";
 import { QuestionBuilder } from "./question-builder";
-import { blockErrorKey, moveLessonBlock, toDraftBlocks, toLessonPayload, LessonBuilder, validateLessonBlocks } from "./lesson-builder";
+import {
+  blockErrorKey,
+  moveLessonBlock,
+  toDraftBlocks,
+  toLessonPayload,
+  LessonBuilder,
+  validateLessonBlocks,
+} from "./lesson-builder";
 import { newQuestion, type AdminQuestion } from "@/lib/admin-helpers";
 
 describe("QuestionBuilder", () => {
@@ -12,8 +19,8 @@ describe("QuestionBuilder", () => {
     const markup = renderToStaticMarkup(<QuestionBuilder questions={questions} onChange={() => {}} />);
     expect(markup).toContain("Question 1 of 2");
     expect(markup).toContain("Question 2 of 2");
-    expect(markup).toContain("ADD QUESTION");
-    expect(markup).toContain("ADD OPTION");
+    expect(markup).toContain("add question");
+    expect(markup).toContain("add option");
     expect(markup).toContain("Mark option A correct");
   });
 
@@ -32,7 +39,10 @@ describe("QuestionBuilder", () => {
 
 describe("LessonBuilder", () => {
   it("reorders blocks and leaves boundary moves unchanged", () => {
-    const blocks = toDraftBlocks([{ type: "text", content: "one" }, { type: "text", content: "two" }]);
+    const blocks = toDraftBlocks([
+      { type: "text", content: "one" },
+      { type: "text", content: "two" },
+    ]);
     expect(moveLessonBlock(blocks, 0, 1).map(({ block }) => block.content)).toEqual(["two", "one"]);
     expect(moveLessonBlock(blocks, 0, -1)).toEqual(blocks);
   });
@@ -59,7 +69,7 @@ describe("LessonBuilder", () => {
     expect(validateLessonBlocks(toDraftBlocks([{ type: "constructor" }]))).toEqual({});
   });
 
-  it("renders each block type and the ADD BLOCK menu", () => {
+  it("renders each block type and the add block menu", () => {
     const blocks = toDraftBlocks([
       { type: "text", content: "hello" },
       { type: "code", language: "python", content: "print(1)" },
@@ -69,7 +79,7 @@ describe("LessonBuilder", () => {
     expect(markup).toContain("text block");
     expect(markup).toContain("code block");
     expect(markup).toContain("image block");
-    expect(markup).toContain("ADD BLOCK");
+    expect(markup).toContain("add block");
     expect(markup).toContain("Lesson content (3 blocks)");
   });
 
@@ -80,11 +90,13 @@ describe("LessonBuilder", () => {
   });
 
   it("round-trips draft blocks through the API payload shape", () => {
-    const payload = toLessonPayload(toDraftBlocks([
-      { type: "text", content: "hi" },
-      { type: "image", url: "u", alt: "a", caption: "  " },
-      { type: "exercise", prompt: "graded", language: "cpp", starterCode: "", activityId: 27 },
-    ]));
+    const payload = toLessonPayload(
+      toDraftBlocks([
+        { type: "text", content: "hi" },
+        { type: "image", url: "u", alt: "a", caption: "  " },
+        { type: "exercise", prompt: "graded", language: "cpp", starterCode: "", activityId: 27 },
+      ]),
+    );
     expect(payload).toEqual([
       { type: "text", content: "hi" },
       { type: "image", url: "u", alt: "a" },
@@ -92,7 +104,6 @@ describe("LessonBuilder", () => {
     ]);
   });
 });
-
 
 describe("Badge criteria editing", () => {
   it.each<BadgeCriteria>([

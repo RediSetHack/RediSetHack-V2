@@ -7,14 +7,27 @@ import { EditLoadState, FormField, FormShell } from "@/components/admin/form-con
 import { CriteriaBuilder, toCriteria, toCriteriaValue, type CriteriaValue } from "@/components/admin/criteria-builder";
 import { API_URL, useCatalog, useToken } from "@/components/admin/use-catalog";
 import { useAdminAccess } from "@/components/admin/admin-access";
-import { AvatarOrInitial, Y2kInput, Y2kTextarea } from "@/components/y2k";
+import { Avatar, Input, Textarea } from "@/components/neo";
 import { ApiError, deleteAdminBadge, getAdminBadge } from "@/lib/api-client";
 import { fieldText, nextSlug } from "@/lib/admin-helpers";
 
-type BadgeValues = { id: number; name: string; slug: string; description: string; imageUrl: string; criteria: CriteriaValue };
+type BadgeValues = {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  imageUrl: string;
+  criteria: CriteriaValue;
+};
 
-
-function badgeInitial(badge?: { id: number; name: string; slug: string; description: string | null; imageUrl: string | null; criteria: BadgeCriteria }): BadgeValues {
+function badgeInitial(badge?: {
+  id: number;
+  name: string;
+  slug: string;
+  description: string | null;
+  imageUrl: string | null;
+  criteria: BadgeCriteria;
+}): BadgeValues {
   return {
     id: badge?.id ?? 0,
     name: badge?.name ?? "",
@@ -31,7 +44,9 @@ export function BadgeForm({ mode, id }: Readonly<{ mode: "create" | "edit"; id?:
   const { report } = useAdminAccess();
   const catalog = useCatalog(auth, { stages: false });
   const [initial, setInitial] = useState<BadgeValues | null>(mode === "create" ? badgeInitial() : null);
-  const [status, setStatus] = useState<"loading" | "not-found" | "error" | "ready">(mode === "create" ? "ready" : "loading");
+  const [status, setStatus] = useState<"loading" | "not-found" | "error" | "ready">(
+    mode === "create" ? "ready" : "loading",
+  );
 
   useEffect(() => {
     if (mode !== "edit" || !id || !token) return;
@@ -58,7 +73,10 @@ export function BadgeForm({ mode, id }: Readonly<{ mode: "create" | "edit"; id?:
 
   const zoneOptions = useMemo(() => {
     const regionName = new Map(catalog.regions.map((region) => [region.id, region.name]));
-    return catalog.zones.map((zone) => ({ value: String(zone.id), label: `${regionName.get(zone.regionId) ?? "?"} › ${zone.name}` }));
+    return catalog.zones.map((zone) => ({
+      value: String(zone.id),
+      label: `${regionName.get(zone.regionId) ?? "?"} › ${zone.name}`,
+    }));
   }, [catalog.zones, catalog.regions]);
 
   if (status === "loading") return <EditLoadState loading resource="Badge" />;
@@ -70,10 +88,15 @@ export function BadgeForm({ mode, id }: Readonly<{ mode: "create" | "edit"; id?:
     values,
     set,
     errors,
-  }: Readonly<{ values: Record<string, unknown>; set: (key: string, value: unknown) => void; errors: Record<string, string> }>) => (
+  }: Readonly<{
+    values: Record<string, unknown>;
+    set: (key: string, value: unknown) => void;
+    errors: Record<string, string>;
+  }>) => (
     <div className="flex flex-col gap-4">
       <FormField id="badge-name" label="Name" required error={errors.name}>
-        <Y2kInput
+        <Input
+          label={null}
           id="badge-name"
           value={fieldText(values.name, "")}
           onChange={(event) => {
@@ -83,27 +106,51 @@ export function BadgeForm({ mode, id }: Readonly<{ mode: "create" | "edit"; id?:
         />
       </FormField>
       <FormField id="badge-slug" label="Slug" required error={errors.slug}>
-        <Y2kInput id="badge-slug" value={fieldText(values.slug, "")} onChange={(event) => set("slug", event.target.value)} />
+        <Input
+          label={null}
+          id="badge-slug"
+          value={fieldText(values.slug, "")}
+          onChange={(event) => set("slug", event.target.value)}
+        />
       </FormField>
       <FormField id="badge-description" label="Description" error={errors.description}>
-        <Y2kTextarea id="badge-description" value={fieldText(values.description, "")} onChange={(event) => set("description", event.target.value)} />
+        <Textarea
+          label={null}
+          id="badge-description"
+          value={fieldText(values.description, "")}
+          onChange={(event) => set("description", event.target.value)}
+        />
       </FormField>
       <div className="flex items-end gap-3">
         <div className="flex-1">
-          <FormField id="badge-image" label="Image URL" error={errors.imageUrl} hint={<span className="font-body text-xs text-muted-foreground">Live preview with checkerboard fallback.</span>}>
-            <Y2kInput id="badge-image" value={fieldText(values.imageUrl, "")} onChange={(event) => set("imageUrl", event.target.value)} />
+          <FormField
+            id="badge-image"
+            label="Image URL"
+            error={errors.imageUrl}
+            hint={<span className="text-xs text-(--neo-muted)">Live preview with initial fallback.</span>}
+          >
+            <Input
+              label={null}
+              id="badge-image"
+              value={fieldText(values.imageUrl, "")}
+              onChange={(event) => set("imageUrl", event.target.value)}
+            />
           </FormField>
         </div>
-        <AvatarOrInitial src={fieldText(values.imageUrl, "") || null} name={fieldText(values.name, "?")} className="size-16" />
+        <Avatar src={fieldText(values.imageUrl, "") || undefined} name={fieldText(values.name, "?")} />
       </div>
-      <div className="border-t-2 border-border pt-4">
-        <CriteriaBuilder value={(values.criteria as CriteriaValue) ?? toCriteriaValue()} onChange={(next) => set("criteria", next)} zoneOptions={zoneOptions} />
+      <div className="border-t-2 border-(--neo-ink) pt-4">
+        <CriteriaBuilder
+          value={(values.criteria as CriteriaValue) ?? toCriteriaValue()}
+          onChange={(next) => set("criteria", next)}
+          zoneOptions={zoneOptions}
+        />
       </div>
     </div>
   );
 
   return (
-    <FormShell title={mode === "create" ? "NEW_BADGE.EXE" : "EDIT_BADGE.EXE"} entityName={initial.name}>
+    <FormShell title={mode === "create" ? "new badge" : "edit badge"} entityName={initial.name}>
       <ResourceForm
         resource="Badge"
         mode={mode}

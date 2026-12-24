@@ -83,6 +83,10 @@
     cursor: pointer;
     box-shadow: var(--neo-shadow-md);
   }
+  .neo-page :is(a, button, summary):not(.neo-press):focus-visible {
+    outline: 3px solid var(--neo-ink);
+    outline-offset: 2px;
+  }
   .neo-press:is(:focus-visible, :has(:focus-visible)) {
     outline: 3px solid var(--neo-ink);
     outline-offset: 5px;

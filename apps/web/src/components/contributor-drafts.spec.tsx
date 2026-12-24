@@ -89,7 +89,7 @@ it("edits multiple Quests with independent answer choices even when question IDs
     questions: [{ id: "q", prompt: "Repeat?", options: [{ id: "a", text: "for" }, { id: "b", text: "if" }], correctOptionId: "a" }],
   };
   const html = renderToStaticMarkup(<StageQuests quests={[quest, quest]} onChange={vi.fn()} />);
-  for (const label of ["Quest title", "Time limit", "Passing score", "Quest XP", "REMOVE QUEST", "ADD QUESTION", "Delete question", "Delete option", "Mark option A correct"]) {
+  for (const label of ["Quest title", "Time limit", "Passing score", "Quest XP", "REMOVE QUEST", "add question", "Delete question", "Delete option", "Mark option A correct"]) {
     expect(html).toContain(label);
   }
   expect(new Set(Array.from(html.matchAll(/name="(correct-[^"]+)"/g), (match) => match[1])).size).toBe(2);
