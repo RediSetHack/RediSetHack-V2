@@ -7,6 +7,8 @@ import type {
   ContributorApplicationReview,
   BadgeDefinition,
   Character,
+  BulkApprovalInput,
+  BulkApprovalResults,
   ContributorReview,
   DailyEventResponse,
   ExecuteCodeResponse,
@@ -743,4 +745,8 @@ export async function reviewRevision(apiBaseUrl: string, token: string, id: numb
 /** Unpublish what an approved draft published (reason required), `POST /v1/api/admin/contributor-drafts/:draftId/unpublish`. */
 export async function unpublishRevision(apiBaseUrl: string, token: string, id: number, reason: string, fetchFn: typeof fetch = fetch): Promise<ReviewDecisionRecord> {
   return adminRequest("POST", reviewEndpoint(apiBaseUrl, `/${id}/unpublish`), token, { reason }, fetchFn) as Promise<ReviewDecisionRecord>;
+}
+
+export async function bulkApproveDrafts(apiBaseUrl: string, token: string, input: BulkApprovalInput, fetchFn: typeof fetch = fetch): Promise<BulkApprovalResults> {
+  return adminRequest("POST", reviewEndpoint(apiBaseUrl, "/bulk-approve"), token, input, fetchFn) as Promise<BulkApprovalResults>;
 }

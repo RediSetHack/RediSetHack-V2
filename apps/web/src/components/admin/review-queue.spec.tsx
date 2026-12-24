@@ -50,18 +50,30 @@ const record = (overrides: Partial<ReviewDecisionRecord>): ReviewDecisionRecord 
 });
 
 describe("ReviewQueueView", () => {
+  it("keeps published and failed results visible even with an empty queue", () => {
+    const html = renderToStaticMarkup(<ReviewQueueView rows={[]} catalog={{ regions: [], zones: [], stages: [] }} onApprove={vi.fn()} results={[
+      { draftId: 7, status: "published", publishedId: 12, publishedStageId: 12 },
+      { draftId: 8, status: "failed", reason: "Zone closed" },
+    ]} />);
+    for (const text of ["Draft #7", "Published", "Stage #12", "Draft #8", "Failed", "Zone closed"]) expect(html).toContain(text);
+  });
+  it("offers selection and a shared approval note", () => {
+    const html = renderToStaticMarkup(<ReviewQueueView onApprove={vi.fn()} rows={[row]} catalog={{ regions: [], zones: [], stages: [] }} />);
+    expect(html.match(/type="checkbox"/g)).toHaveLength(2);
+    for (const text of ["Select all", "Select Loops in disguise", "Shared note", "Approve selected"]) expect(html).toContain(text);
+  });
   it("shows the empty state when nothing is waiting", () => {
-    expect(renderToStaticMarkup(<ReviewQueueView rows={[]} catalog={{ regions: [], zones: [], stages: [] }} />)).toContain("No revisions waiting for review.");
+    expect(renderToStaticMarkup(<ReviewQueueView onApprove={vi.fn()} rows={[]} catalog={{ regions: [], zones: [], stages: [] }} />)).toContain("No revisions waiting for review.");
   });
 
   it("lists title, kind, map location, contributor, revision and a link to the detail", () => {
-    const html = renderToStaticMarkup(<ReviewQueueView rows={[row]} catalog={{ regions: [{ id: 1, name: "Basics" } as never], zones: [zone(10, 1, "Shell")], stages: [] }} />);
+    const html = renderToStaticMarkup(<ReviewQueueView onApprove={vi.fn()} rows={[row]} catalog={{ regions: [{ id: 1, name: "Basics" } as never], zones: [zone(10, 1, "Shell")], stages: [] }} />);
     for (const text of ["Loops in disguise", "Stage", "Basics › Shell", "user_abc", "/admin/review/7"]) expect(html).toContain(text);
   });
 
   it("labels a CTF draft by its stage", () => {
     const ctf = { ...row, kind: "ctf", stageId: 4, category: "web", difficulty: "beginner", brief: "b", artifactName: "a", artifact: "x" } as unknown as ReviewQueueItem;
-    const html = renderToStaticMarkup(<ReviewQueueView rows={[ctf]} catalog={{ regions: [], zones: [], stages: [{ id: 4, zoneId: 99, title: "XSS 101" } as never] }} />);
+    const html = renderToStaticMarkup(<ReviewQueueView onApprove={vi.fn()} rows={[ctf]} catalog={{ regions: [], zones: [], stages: [{ id: 4, zoneId: 99, title: "XSS 101" } as never] }} />);
     expect(html).toContain("CTF");
     expect(html).toContain("XSS 101");
   });

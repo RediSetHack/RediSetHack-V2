@@ -5,7 +5,7 @@ import request from 'supertest';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { contributorDrafts, contributorDraftReviews, createDb, deletedUsers, questOptions, questQuestions, quests, readingSessions, regions, stages, users, zones, type Database } from '@repo/db';
-import { ContributorDraftListResponseSchema, ContributorDraftReviewListSchema, ContributorDraftSchema, ContributorReviewQueueSchema, DiscoveryResponseSchema } from '@repo/contracts';
+import { BulkApprovalResultsSchema, ContributorDraftListResponseSchema, ContributorDraftReviewListSchema, ContributorDraftSchema, ContributorReviewQueueSchema, DiscoveryResponseSchema } from '@repo/contracts';
 import { AppModule } from '../../app.module.js';
 import { ClerkAuthPort } from '../auth/domain/ports/clerk-auth.port.js';
 import { DrizzleUserRepository } from '../auth/infrastructure/drizzle-user.repository.js';
@@ -277,5 +277,39 @@ describe.skipIf(!databaseUrl)('Contributor drafts through HTTP with PostgreSQL',
     expect(await database.select().from(contributorDraftReviews).where(eq(contributorDraftReviews.draftId, draft!.id))).toHaveLength(0);
     expect(await database.select().from(stages).where(eq(stages.title, title))).toHaveLength(0);
     expect(await database.select().from(quests).where(eq(quests.title, title))).toHaveLength(0);
+  });
+
+  it('bulk approves in submission order across failures and records the shared note', async () => {
+    const path = '/v1/api/admin/contributor-drafts/bulk-approve';
+    const [closed] = await database.insert(zones).values({ regionId, name: 'Closed', slug: `closed-${suffix}` }).returning();
+    const newer = await create();
+    const older = await create();
+    const stale = await create();
+    const archived = await create({ zoneId: closed!.id });
+    for (const draft of [older, archived, newer]) {
+      await http().post(api(`/${draft.id}/submit`)).set(as(owner)).send({ revision: 1 }).expect(201);
+    }
+    await database.update(zones).set({ archivedAt: new Date() }).where(eq(zones.id, closed!.id));
+    const input = { draftIds: [newer.id, stale.id, archived.id, older.id], reason: 'Ready together' };
+    await http().post(path).set(as(owner)).send(input).expect(403);
+    await http().post(path).set(as(reviewer)).send({ ...input, reason: ' ' }).expect(400);
+    const result = await http().post(path).set(as(reviewer)).send(input).expect(201);
+    expect(BulkApprovalResultsSchema.parse(result.body)).toMatchObject([
+      { draftId: older.id, status: 'published', publishedStageId: expect.any(Number) },
+      { draftId: archived.id, status: 'failed', reason: expect.stringContaining('Zone') },
+      { draftId: newer.id, status: 'published', publishedStageId: expect.any(Number) },
+      { draftId: stale.id, status: 'failed', reason: expect.stringContaining('submitted') },
+    ]);
+    const [pending] = await database.select().from(contributorDrafts).where(eq(contributorDrafts.id, archived.id));
+    expect(pending?.status).toBe('submitted');
+    expect(await database.select().from(contributorDraftReviews).where(eq(contributorDraftReviews.draftId, archived.id))).toHaveLength(0);
+    expect(await database.select().from(stages).where(eq(stages.zoneId, closed!.id))).toHaveLength(0);
+    const ordered = await database.select().from(stages).where(eq(stages.zoneId, zoneId)).orderBy(stages.sortOrder);
+    expect(ordered.slice(-2).map(stage => stage.id)).toEqual([result.body[0].publishedStageId, result.body[2].publishedStageId]);
+    expect(ordered.at(-1)!.sortOrder).toBe(ordered.at(-2)!.sortOrder + 1);
+    for (const draft of [older, newer]) {
+      const history = await http().get(api(`/${draft.id}/reviews`)).set(as(owner)).expect(200);
+      expect(history.body).toMatchObject([{ reason: input.reason, decision: 'approved' }]);
+    }
   });
 });
