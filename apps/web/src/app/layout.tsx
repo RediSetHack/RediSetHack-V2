@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
-import { Nunito, Press_Start_2P, VT323 } from "next/font/google";
+import { DM_Sans, Nunito, Press_Start_2P, VT323 } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/components/y2k-dialog";
+
+const dmSans = DM_Sans({
+  weight: ["400", "500", "700", "800"],
+  variable: "--font-dm-sans",
+  subsets: ["latin"],
+});
 
 const pressStart = Press_Start_2P({
   weight: "400",
@@ -132,7 +138,7 @@ export default function RootLayout({
     <ClerkProvider localization={authLocalization} appearance={clerkAppearance}>
       <html
         lang="en"
-        className={`${pressStart.variable} ${vt323.variable} ${nunito.variable} h-full antialiased`}
+        className={`${pressStart.variable} ${vt323.variable} ${nunito.variable} ${dmSans.variable} h-full antialiased`}
       >
         <body className="min-h-full flex flex-col font-body">
           <ToastProvider>
