@@ -1,3 +1,4 @@
+import { Retry } from "@/app/(app)/map/retry";
 import { auth } from "@clerk/nextjs/server";
 import { notFound } from "next/navigation";
 import { QuestSessionRunner } from "@/components/quest-session-runner";
@@ -39,6 +40,7 @@ export default async function QuestSessionPage({
             ? error.message
             : "This Quest could not be started. Please try again later."}
         </Alert>
+        <Retry />
       </div>
     );
   }

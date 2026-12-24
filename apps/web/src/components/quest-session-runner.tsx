@@ -56,10 +56,11 @@ export function SubmissionError({
   detail,
   onRetry,
 }: Readonly<{ detail?: string | null; onRetry: () => void }>) {
+  const message = submitErrorDetail(detail);
   return (
     <Alert>
       <p>{SUBMIT_ERROR_MESSAGE}</p>
-      <p>{submitErrorDetail(detail)}</p>
+      {message && <p>{message}</p>}
       <Button className="mt-3" onClick={onRetry}>
         Retry
       </Button>

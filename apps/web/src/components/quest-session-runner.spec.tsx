@@ -17,6 +17,11 @@ import { QuestSessionRunner } from "./quest-session-runner";
 import { SubmissionError, SubmissionResult } from "./quest-session-runner";
 
 describe("QuestSessionRunner", () => {
+  it("omits the detail paragraph when submission fails without details", () => {
+    const markup = renderToStaticMarkup(<SubmissionError onRetry={() => {}} />);
+    expect(markup).not.toContain("<p></p>");
+  });
+
   it("does not render a stray zero for an untagged question", () => {
     const markup = renderToStaticMarkup(
       <QuestSessionRunner
