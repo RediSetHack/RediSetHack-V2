@@ -17,7 +17,7 @@ const mockCharacters: CharacterOption[] = [
     name: "Ada",
     slug: "ada",
     description: "The first programmer",
-    imageUrl: null, // Test checkerboard fallback
+    imageUrl: null, // Test initials
   },
   {
     id: 2,
@@ -28,46 +28,44 @@ const mockCharacters: CharacterOption[] = [
   },
 ];
 
-describe("CharacterPicker (PAGES.md §4 Choose Character)", () => {
-  it("renders a radio-card grid with checkerboard fallback when imageUrl is null", () => {
+describe("CharacterPicker", () => {
+  it("renders a radio-card grid with initials when imageUrl is null", () => {
     const html = renderToStaticMarkup(
       <CharacterPicker characters={mockCharacters} />,
     );
 
     expect(html).toContain('role="radiogroup"');
-    expect(html).toContain('role="radio"');
-    expect(html).toContain("Ada");
+    expect(html).toContain('type="radio"');
+    expect(html).toContain(">A</span>");
     expect(html).toContain("The first programmer");
-    expect(html).toContain("y2k-checker"); // checkerboard fallback
     expect(html).toContain("Turing");
     expect(html).toContain('src="https://example.com/turing.png"');
   });
 
-  it("disables CONFIRM CHARACTER button until a selection is made", () => {
+  it("disables confirm character button until a selection is made", () => {
     const html = renderToStaticMarkup(
       <CharacterPicker characters={mockCharacters} initialSelectedId={null} />,
     );
 
-    expect(html).toContain("CONFIRM CHARACTER");
+    expect(html).toContain("confirm character");
     expect(html).toContain("disabled");
-    expect(html).toContain("Select a character");
+    expect(html).toContain("select a character");
   });
 
-  it("enables CONFIRM CHARACTER button and updates PREVIEW.EXE when a character is selected", () => {
+  it("enables confirm character button and updates preview when a character is selected", () => {
     const html = renderToStaticMarkup(
       <CharacterPicker characters={mockCharacters} initialSelectedId={1} />,
     );
 
-    // Selected radio has aria-checked="true" and accent border
-    expect(html).toContain('role="radio" aria-checked="true"');
+    expect(html).toContain('checked=""');
     // Preview panel shows selected character
-    expect(html).toContain("PREVIEW.EXE");
+    expect(html).toContain("preview");
     expect(html).toContain("Ada");
     // Button is not disabled
-    expect(html).not.toMatch(/disabled=""[^>]*>CONFIRM CHARACTER/);
+    expect(html).not.toMatch(/disabled=""[^>]*>confirm character/);
   });
 
-  it("shows SAVING… and disables button while saving", () => {
+  it("shows saving… and disables button while saving", () => {
     const html = renderToStaticMarkup(
       <CharacterPicker
         characters={mockCharacters}
@@ -76,7 +74,7 @@ describe("CharacterPicker (PAGES.md §4 Choose Character)", () => {
       />,
     );
 
-    expect(html).toContain("SAVING…");
+    expect(html).toContain("saving…");
     expect(html).toContain("disabled");
   });
 
@@ -94,14 +92,14 @@ describe("CharacterPicker (PAGES.md §4 Choose Character)", () => {
   });
 });
 
-describe("CharacterSelector (PAGES.md §14 Change Character)", () => {
+describe("CharacterSelector", () => {
   it("renders the radio-card grid with the current Character selected", () => {
     const html = renderToStaticMarkup(
       <CharacterSelector characters={mockCharacters} initialCharacterId={1} />,
     );
 
     expect(html).toContain('role="radiogroup"');
-    expect(html).toContain('role="radio" aria-checked="true"');
+    expect(html).toContain('checked=""');
     expect(html).toContain("Ada");
     expect(html).toContain("The first programmer");
     expect(html).toContain("Turing");
@@ -117,7 +115,10 @@ describe("CharacterSelector (PAGES.md §14 Change Character)", () => {
 
   it("disables SAVE CHARACTER until a Character is picked", () => {
     const html = renderToStaticMarkup(
-      <CharacterSelector characters={mockCharacters} initialCharacterId={null} />,
+      <CharacterSelector
+        characters={mockCharacters}
+        initialCharacterId={null}
+      />,
     );
 
     expect(html).toMatch(/disabled=""[^>]*>SAVE CHARACTER/);

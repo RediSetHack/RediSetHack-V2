@@ -1,3 +1,4 @@
+import { Card } from "./neo";
 import type { ReactNode } from "react";
 import { formatXp } from "@/lib/format";
 
@@ -22,13 +23,11 @@ function StatTile({
   hint,
 }: Readonly<{ label: string; value: ReactNode; hint?: ReactNode }>) {
   return (
-    <div className="border-2 border-border bg-window-body p-3 shadow-[3px_3px_0_var(--border)]">
-      <p className="font-pixel text-[8px] leading-relaxed text-foreground">{label}</p>
-      <p className="mt-1 font-pixel-lg text-xl leading-none text-foreground">{value}</p>
-      {hint ? (
-        <p className="mt-1 font-body text-xs font-bold text-muted-foreground">{hint}</p>
-      ) : null}
-    </div>
+    <Card flat className="p-3">
+      <p className="text-sm">{label}</p>
+      <p className="mt-1 text-2xl font-extrabold">{value}</p>
+      {hint && <p className="text-sm text-(--neo-muted)">{hint}</p>}
+    </Card>
   );
 }
 
@@ -36,26 +35,30 @@ function StatTile({
 export function AccomplishmentSummary({
   summary,
 }: Readonly<{ summary: AccomplishmentSummary }>) {
-  const { novelsCompleted, sideQuestsCompleted, ctfsSolved } = summary.accomplishments;
-  const badgesEarned = summary.badges.reduce((total, badge) => total + badge.count, 0);
+  const { novelsCompleted, sideQuestsCompleted, ctfsSolved } =
+    summary.accomplishments;
+  const badgesEarned = summary.badges.reduce(
+    (total, badge) => total + badge.count,
+    0,
+  );
 
   return (
-    <section aria-label="Accomplishments" className="space-y-3">
+    <section aria-label="accomplishments" className="space-y-3">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <StatTile label="Stages completed" value={novelsCompleted} />
-        <StatTile label="Quests passed" value={sideQuestsCompleted} />
-        <StatTile label="Badges" value={badgesEarned} />
+        <StatTile label="stages completed" value={novelsCompleted} />
+        <StatTile label="quests passed" value={sideQuestsCompleted} />
+        <StatTile label="badges" value={badgesEarned} />
         <StatTile
-          label="Rank"
+          label="rank"
           value={`#${summary.adventurerRank}`}
           hint={formatXp(summary.totalXp)}
         />
       </div>
-      <p className="font-body text-xs font-bold text-muted-foreground">
+      <p className="text-sm text-(--neo-muted)">
         CTF challenges solved: {ctfsSolved}
       </p>
       {novelsCompleted + sideQuestsCompleted + ctfsSolved === 0 && (
-        <p className="font-body text-sm font-bold text-muted-foreground">
+        <p className="text-sm text-(--neo-muted)">
           No completed Novels, Side Quests or CTF challenges yet.
         </p>
       )}

@@ -1,16 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { AlertTriangle } from "lucide-react";
 import { selectUserCharacter, type CharacterOption } from "@/lib/api-client";
-import {
-  AvatarOrInitial,
-  PixelHeart,
-  Window,
-  Y2kButton,
-} from "@/components/y2k";
+import { Alert, Avatar, Button, Card, RadioCard } from "@/components/neo";
 import { SaveButton, useToast } from "@/components/y2k-dialog";
 
 interface CharacterSelectorProps {
@@ -19,18 +14,13 @@ interface CharacterSelectorProps {
   readonly apiUrl?: string;
 }
 
-/**
- * PAGES.md §4 radio-card grid: image (checkerboard placeholder when missing),
- * name, description, and an accent border + pixel heart on the selected card.
- * Shared by the onboarding picker and the Profile's Change Character section.
- */
 export function CharacterRadioGrid({
   characters,
   selectedId,
   onSelect,
   onHoverChange,
   disabled = false,
-  label = "Pick your character",
+  label = "pick your character",
   columns = "grid-cols-1 gap-3 sm:grid-cols-2",
 }: Readonly<{
   characters: readonly CharacterOption[];
@@ -41,56 +31,45 @@ export function CharacterRadioGrid({
   label?: string;
   columns?: string;
 }>) {
+  const group = useId();
   return (
     <div role="radiogroup" aria-label={label} className={`grid ${columns}`}>
-      {characters.map((char) => {
-        const isSelected = selectedId === char.id;
-        return (
-          <button
-            type="button"
-            key={char.id}
-            role="radio"
-            aria-checked={isSelected}
+      {characters.map((char) => (
+        <div
+          key={char.id}
+          className="min-w-0"
+          onMouseEnter={() => onHoverChange?.(char)}
+          onMouseLeave={() => onHoverChange?.(null)}
+        >
+          <RadioCard
+            name={group}
+            value={char.id}
+            checked={selectedId === char.id}
             disabled={disabled}
-            onClick={() => onSelect(char)}
-            onMouseEnter={() => onHoverChange?.(char)}
-            onMouseLeave={() => onHoverChange?.(null)}
+            onChange={() => onSelect(char)}
             onFocus={() => onHoverChange?.(char)}
             onBlur={() => onHoverChange?.(null)}
-            className={`group relative flex items-center gap-3 border-2 border-border bg-window-body p-3 text-left shadow-[3px_3px_0_var(--border)] transition-[box-shadow,transform] duration-[80ms] hover:brightness-[1.08] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none ${
-              isSelected
-                ? "border-accent shadow-[3px_3px_0_var(--accent)] outline outline-2 outline-accent"
-                : ""
-            }`}
-          >
-            <AvatarOrInitial
-              src={char.imageUrl}
-              name={char.name}
-              className="size-10 shrink-0"
-            />
-            <div className="flex flex-1 flex-col">
-              <p className="font-pixel text-[9px] leading-relaxed text-foreground">
-                {char.name}
-              </p>
-              {char.description && (
-                <p className="font-body text-xs font-bold text-muted-foreground">
-                  {char.description}
-                </p>
-              )}
-            </div>
-            {isSelected && <PixelHeart size={16} />}
-          </button>
-        );
-      })}
+            className="h-full w-full justify-start p-3 wrap-anywhere"
+            label={
+              <>
+                <Avatar name={char.name} src={char.imageUrl ?? undefined} />
+                <span className="min-w-0 flex-1">
+                  {char.name}
+                  {char.description && (
+                    <span className="block text-sm font-normal">
+                      {char.description}
+                    </span>
+                  )}
+                </span>
+              </>
+            }
+          />
+        </div>
+      ))}
     </div>
   );
 }
 
-/**
- * PAGES.md §14 Change Character: the same radio-card grid as onboarding, saved
- * with SAVE CHARACTER. Success raises the "Character updated." toast, failure
- * shows an error alert.
- */
 export function CharacterSelector({
   characters,
   initialCharacterId = null,
@@ -99,7 +78,9 @@ export function CharacterSelector({
   const { getToken } = useAuth();
   const { push } = useToast();
   const router = useRouter();
-  const [selectedId, setSelectedId] = useState<number | null>(initialCharacterId);
+  const [selectedId, setSelectedId] = useState<number | null>(
+    initialCharacterId,
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -127,7 +108,9 @@ export function CharacterSelector({
   return (
     <div className="w-full space-y-4">
       <div className="flex flex-col gap-1">
-        <h2 className="font-pixel text-[11px] leading-relaxed">Change Character</h2>
+        <h2 className="font-pixel text-[11px] leading-relaxed">
+          Change Character
+        </h2>
         <p className="font-body text-sm font-bold text-muted-foreground">
           Pick a new identity for your learning journey — your XP, Badges and
           progress stay the same.
@@ -153,7 +136,7 @@ export function CharacterSelector({
         }}
         disabled={isLoading}
         label="Change Character"
-        columns="grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+        columns="grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
       />
 
       <div className="flex items-center justify-end">
@@ -184,7 +167,9 @@ export function CharacterPicker({
 }>) {
   const { getToken } = useAuth();
   const router = useRouter();
-  const [selectedId, setSelectedId] = useState<number | null>(initialSelectedId);
+  const [selectedId, setSelectedId] = useState<number | null>(
+    initialSelectedId,
+  );
   const [hoveredId, setHoveredId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(initialLoading);
   const [error, setError] = useState<string | null>(initialError);
@@ -221,54 +206,30 @@ export function CharacterPicker({
             setSelectedId(character.id);
             setError(null);
           }}
+          disabled={isLoading}
           onHoverChange={(character) => setHoveredId(character?.id ?? null)}
         />
-        <Window title="PREVIEW.EXE">
-          <div className="flex flex-col items-center gap-3 p-2 text-center">
-            {activeChar ? (
-              <>
-                <AvatarOrInitial
-                  src={activeChar.imageUrl}
-                  name={activeChar.name}
-                  className="size-20"
-                />
-                <p className="font-pixel text-[10px] leading-relaxed text-foreground">
-                  {activeChar.name}
-                </p>
-                {activeChar.description && (
-                  <p className="font-body text-xs font-bold text-muted-foreground">
-                    {activeChar.description}
-                  </p>
-                )}
-              </>
-            ) : (
-              <div className="flex flex-col items-center gap-2 py-6 text-muted-foreground">
-                <p className="font-pixel text-[9px]">Select a character</p>
-                <p className="font-body text-xs font-bold">
-                  Choose an avatar to preview
-                </p>
-              </div>
-            )}
-          </div>
-        </Window>
+        <Card flat className="space-y-4 bg-(--neo-lavender) text-center">
+          <h2 className="text-xl">preview</h2>
+          {activeChar ? (
+            <>
+              <Avatar
+                name={activeChar.name}
+                src={activeChar.imageUrl ?? undefined}
+              />
+              <p className="font-bold">{activeChar.name}</p>
+              <p>{activeChar.description}</p>
+            </>
+          ) : (
+            <p>select a character to preview</p>
+          )}
+        </Card>
       </div>
-      {error && (
-        <div
-          role="alert"
-          className="flex items-center gap-2 border-2 border-border bg-btn-danger p-3 text-white shadow-[2px_2px_0_var(--border)]"
-        >
-          <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
-          <p className="font-body text-sm font-bold">{error}</p>
-        </div>
-      )}
-      <div className="flex items-center justify-end">
-        <Y2kButton
-          variant="primary"
-          disabled={!selectedId || isLoading}
-          onClick={handleConfirm}
-        >
-          {isLoading ? "SAVING…" : "CONFIRM CHARACTER"}
-        </Y2kButton>
+      {error && <Alert>{error}</Alert>}
+      <div className="flex justify-end">
+        <Button disabled={!selectedId || isLoading} onClick={handleConfirm}>
+          {isLoading ? "saving…" : "confirm character"}
+        </Button>
       </div>
     </div>
   );

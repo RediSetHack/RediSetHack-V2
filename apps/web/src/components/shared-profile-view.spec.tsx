@@ -10,10 +10,10 @@ describe("SharedProfileView", () => {
     const html = renderToStaticMarkup(
       <SharedProfileView profile={sharedProfileFixture} error={false} />,
     );
-    expect(html).toContain("Rank");
-    expect(html).toContain("Stages completed");
-    expect(html).toContain("Quests passed");
-    expect(html).toContain("Earned ×3");
+    expect(html).toContain("rank");
+    expect(html).toContain("stages completed");
+    expect(html).toContain("quests passed");
+    expect(html).toContain("earned ×3");
   });
 
   it("shows the Character and the streak counts in text", () => {
@@ -21,26 +21,46 @@ describe("SharedProfileView", () => {
       <SharedProfileView profile={sharedProfileFixture} error={false} />,
     );
     expect(html).toContain("Kalayaan");
-    expect(html).toContain("Adventurer Rank 3");
-    expect(html).toContain("Current: 2 • Longest: 5 days");
+    expect(html).toContain("adventurer rank 3");
+    expect(html).toContain("current: 2 • longest: 5 days");
   });
 
   it("renders the Badge empty state", () => {
     const html = renderToStaticMarkup(
-      <SharedProfileView profile={{ ...sharedProfileFixture, badges: [] }} error={false} />,
+      <SharedProfileView
+        profile={{ ...sharedProfileFixture, badges: [] }}
+        error={false}
+      />,
     );
     expect(html).toContain("No Badges earned yet.");
   });
 
   it("explains a revoked/unknown link and announces a load failure", () => {
-    expect(renderToStaticMarkup(<SharedProfileView profile={null} error={false} />)).toContain("revoked");
-    expect(renderToStaticMarkup(<SharedProfileView profile={null} error />)).toContain('role="alert"');
+    expect(
+      renderToStaticMarkup(<SharedProfileView profile={null} error={false} />),
+    ).toContain("revoked");
+    expect(
+      renderToStaticMarkup(<SharedProfileView profile={null} error />),
+    ).toContain('role="alert"');
   });
 });
 
 describe("AccomplishmentSummary", () => {
   it("renders an accessible empty state", () => {
-    const html = renderToStaticMarkup(<AccomplishmentSummary summary={{ ...sharedProfileFixture, accomplishments: { novelsCompleted: 0, sideQuestsCompleted: 0, ctfsSolved: 0 } }} />);
-    expect(html).toContain("No completed Novels, Side Quests or CTF challenges yet");
+    const html = renderToStaticMarkup(
+      <AccomplishmentSummary
+        summary={{
+          ...sharedProfileFixture,
+          accomplishments: {
+            novelsCompleted: 0,
+            sideQuestsCompleted: 0,
+            ctfsSolved: 0,
+          },
+        }}
+      />,
+    );
+    expect(html).toContain(
+      "No completed Novels, Side Quests or CTF challenges yet",
+    );
   });
 });

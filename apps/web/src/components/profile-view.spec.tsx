@@ -69,7 +69,7 @@ const cases: ReadonlyArray<{
   {
     label: "the stat tiles",
     overrides: {},
-    expected: ["Stages completed", "Quests passed", "Badges", "Rank"],
+    expected: ["stages completed", "quests passed", "badges", "rank"],
   },
   {
     label: "the Badge tiles",
@@ -87,7 +87,7 @@ const cases: ReadonlyArray<{
   {
     label: "the Character radio-card grid",
     overrides: {},
-    expected: ['role="radiogroup"', 'role="radio"', "SAVE CHARACTER"],
+    expected: ['role="radiogroup"', 'type="radio"', "SAVE CHARACTER"],
   },
   {
     label: "the account details",
