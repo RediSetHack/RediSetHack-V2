@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import type { DailyEvent } from "@/lib/api-client";
-import { Sparkle, StatusChip, Window } from "@/components/y2k";
+import { Button, Card, Tag } from "@/components/neo";
 
 function dismissalKey(): string {
   return `rsh-event-dismissed-${new Date().toISOString().slice(0, 10)}`;
@@ -36,47 +36,34 @@ export function EventBanner({
   const isBonus = event.eventType === "bonus";
 
   return (
-    <Window
-      title="TODAY'S EVENT"
-      bodyClassName="px-3 py-2"
-      actions={
-        <button
-          type="button"
-          aria-label="Dismiss today's event announcement"
-          onClick={() => {
-            setDismissed(true);
-            try {
-              if (typeof window !== "undefined") {
-                window.localStorage.setItem(dismissalKey(), "1");
-              }
-            } catch {
-              /* storage unavailable — dismissal stays in-memory */
-            }
-          }}
-          className="relative z-10 hover:text-btn-danger"
-        >
-          <X aria-hidden="true" className="size-4" />
-        </button>
-      }
-    >
-      <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-2">
-        {isBonus ? (
-          <span
-            data-testid="bonus-badge"
-            className="y2k-marching-ants inline-flex items-center gap-1 border-2 border-dashed border-border bg-sparkle px-2 py-0.5 font-pixel text-[8px] leading-relaxed text-white"
-          >
-            <Sparkle size={12} />
-            BONUS DAY ×{event.xpMultiplier} XP
-          </span>
-        ) : (
-          <StatusChip status="normal" label="NORMAL DAY" />
-        )}
-        <p className="font-body text-sm font-bold text-foreground">
+    <Card flat className="flex items-center justify-between gap-3 p-3">
+      <div role="status" className="flex flex-wrap items-center gap-3">
+        <Tag>
+          {isBonus ? `bonus day ×${event.xpMultiplier} XP` : "normal day"}
+        </Tag>
+        <p>
           {isBonus
             ? `Today's Event: ×${event.xpMultiplier} XP — make it count!`
             : "Today's Event: a Normal day, no XP bonus."}
         </p>
       </div>
-    </Window>
+      <Button
+        variant="ghost"
+        className="px-3"
+        aria-label="Dismiss today's event announcement"
+        onClick={() => {
+          setDismissed(true);
+          try {
+            if (typeof window !== "undefined") {
+              window.localStorage.setItem(dismissalKey(), "1");
+            }
+          } catch {
+            /* storage unavailable — dismissal stays in-memory */
+          }
+        }}
+      >
+        <X aria-hidden className="size-4" />
+      </Button>
+    </Card>
   );
 }

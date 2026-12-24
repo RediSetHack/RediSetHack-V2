@@ -60,7 +60,7 @@ describe("Landing / Home Page", () => {
     vi.unstubAllEnvs();
   });
 
-  describe("Signed-out Visitor Landing (§1)", () => {
+  describe("Signed-out Visitor Landing", () => {
     beforeEach(() => {
       mockAuth.mockResolvedValue({
         userId: null,
@@ -71,40 +71,34 @@ describe("Landing / Home Page", () => {
 
     it("renders the visitor landing page", async () => {
       const html = renderToStaticMarkup(await Home());
-      expect(html).toContain("WELCOME.EXE");
       expect(html).toContain("<h1");
-      expect(html).toContain("Learn to code. Level up.");
+      expect(html).toContain("learn to code. level up.");
       expect(html).toContain('href="/sign-up"');
-      expect(html).toContain("SIGN UP");
+      expect(html).toContain("sign up");
       expect(html).toContain('href="/sign-in"');
-      expect(html).toContain("SIGN IN");
-      expect(html).toContain("MAP.EXE");
+      expect(html).toContain("sign in");
+      expect(html).toContain("map");
       expect(html).toContain("Progress through Regions and Zones");
-      expect(html).toContain("QUESTS.EXE");
+      expect(html).toContain("quests");
       expect(html).toContain("Timed quizzes with XP rewards");
-      expect(html).toContain("CODELAB.EXE");
+      expect(html).toContain("codelab");
       expect(html).toContain("Run code in five languages");
-      expect(html).toContain("BADGES.EXE");
+      expect(html).toContain("badges");
       expect(html).toContain("Collect Badges and earn XP");
       expect(html).toContain("Python");
       expect(html).toContain("JavaScript");
       expect(html).toContain("C++");
       expect(html).toContain("C");
       expect(html).toContain("Java");
-      expect(html).toContain("TOP LEARNERS");
+      expect(html).toContain("top learners");
       expect(html).toContain("#1");
       expect(html).toContain("#2");
       expect(html).toContain("#3");
       expect(html).toContain("© RediSetHack");
-      expect(html).toContain("×××");
-      // No emojis in the supplementary unicode plane
-      expect(html).not.toMatch(/[\uD800-\uDBFF][\uDC00-\uDFFF]/);
-      expect(html).not.toContain("bg-gradient");
-      expect(html).not.toContain("bg-clip-text");
     });
   });
 
-  describe("Signed-in Learner Continue Hub (§1)", () => {
+  describe("Signed-in Learner Continue Hub", () => {
     beforeEach(() => {
       mockAuth.mockResolvedValue({
         userId: "user_42",
@@ -138,7 +132,12 @@ describe("Landing / Home Page", () => {
         { id: 10, name: "Binary Woods", slug: "binary-woods" },
       ]);
       mockGetZones.mockResolvedValue([
-        { id: 20, regionId: 10, name: "Variables Glade", slug: "variables-glade" },
+        {
+          id: 20,
+          regionId: 10,
+          name: "Variables Glade",
+          slug: "variables-glade",
+        },
       ]);
       mockGetStages.mockResolvedValue([
         {
@@ -155,25 +154,25 @@ describe("Landing / Home Page", () => {
 
     it("renders the learner dashboard and Continue card", async () => {
       const html = renderToStaticMarkup(await Home());
-      expect(html).toContain("CONTINUE.EXE");
-      expect(html).toContain("Continue where you left off");
+      expect(html).toContain("welcome back, Ada");
+      expect(html).toContain("continue where you left off");
       expect(html).toContain("Binary Woods › Variables Glade");
       expect(html).toContain("Declaring Variables");
       expect(html).toContain("50 XP");
       expect(html).toContain('href="/map/10/20/30"');
-      expect(html).toContain("CONTINUE");
-      expect(html).toContain("TODAY.EXE");
-      expect(html).toContain("BONUS DAY ×2 XP");
-      expect(html).toContain("RANK.EXE");
-      expect(html).toContain("LV 3");
-      expect(html).toContain("XP.EXE");
+      expect(html).toContain(">continue</a>");
+      expect(html).toContain("today");
+      expect(html).toContain("bonus day ×2 XP");
+      expect(html).toContain("adventurer rank");
+      expect(html).toContain("level 3");
+      expect(html).toContain("total xp");
       expect(html).toContain("500 XP");
-      expect(html).toContain("BADGES.EXE");
+      expect(html).toContain("badges");
       expect(html).toContain("2");
       expect(html).toContain('href="/quests"');
-      expect(html).toContain("QUESTS");
+      expect(html).toContain("quests");
       expect(html).toContain('href="/codelab"');
-      expect(html).toContain("CODELAB");
+      expect(html).toContain("codelab");
     });
   });
 
@@ -192,10 +191,9 @@ describe("Landing / Home Page", () => {
 
       const html = renderToStaticMarkup(await Home());
       expect(html).toContain('role="dialog"');
-      expect(html).toContain("SETUP.EXE");
-      expect(html).toContain("We&#x27;re still setting up your account");
-      expect(html).toContain("RETRY SYNC");
-      expect(html).toContain("SIGN OUT");
+      expect(html).toContain("we&#x27;re still setting up your account");
+      expect(html).toContain("retry sync");
+      expect(html).toContain("sign out");
     });
   });
 

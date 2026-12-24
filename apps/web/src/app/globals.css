@@ -141,6 +141,16 @@
   }
 }
 
+/* Keep the desktop effects off migrated public routes, including signed-in home. */
+html:has(.public-page) {
+  scrollbar-color: var(--neo-ink) var(--neo-page);
+}
+body:has(.public-page) {
+  --cursor-arrow: auto;
+  animation: none;
+  background: var(--neo-page);
+}
+
 /* ── Y2K micro-animations (UI/DESIGN.md) ─────────────────────── */
 
 @keyframes screen-flicker {

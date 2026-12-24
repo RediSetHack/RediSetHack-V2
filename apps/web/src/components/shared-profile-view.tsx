@@ -1,6 +1,6 @@
 import type { SharedProfile } from "@/lib/api-client";
 import { AccomplishmentSummary } from "@/components/accomplishments";
-import { AvatarOrInitial, BadgeTile, Window } from "@/components/y2k";
+import { Alert, Avatar, Card, Tag } from "@/components/neo";
 import { formatXp } from "@/lib/format";
 
 /** `profile` null = the link is unknown or revoked; `error` = the lookup itself failed. */
@@ -13,68 +13,72 @@ export function SharedProfileView({
   error: boolean;
   badgeDescriptions?: Readonly<Record<string, string>>;
 }>) {
-  if (error) {
+  if (error)
     return (
-      <Window title="ERROR.EXE">
-        <p role="alert" className="font-body text-sm font-bold text-btn-danger">
-          This profile could not be loaded. Please try again later.
-        </p>
-      </Window>
+      <Alert>This profile could not be loaded. Please try again later.</Alert>
     );
-  }
-  if (!profile) {
+  if (!profile)
     return (
-      <Window title="NOT_SHARED.EXE">
-        <output className="block font-body text-sm font-bold text-muted-foreground">
+      <Card>
+        <output>
           This profile is not shared or the link has been revoked.
         </output>
-      </Window>
+      </Card>
     );
-  }
   return (
-    <div className="space-y-6">
-      <Window title="SHARED_PROFILE.EXE" bodyClassName="flex flex-wrap items-center gap-4">
-        <AvatarOrInitial
-          src={profile.character?.imageUrl}
-          name={profile.character?.name ?? "?"}
-          className="size-14"
-        />
-        <div className="min-w-0 space-y-1">
-          <p className="font-pixel text-[11px] leading-relaxed text-foreground">
-            {profile.character?.name ?? "A RediSetHack learner"}
-          </p>
-          <p className="font-body text-sm font-bold text-foreground">
-            Adventurer Rank {profile.adventurerRank} • {formatXp(profile.totalXp)}
-          </p>
+    <div className="space-y-8">
+      <Card className="space-y-5 bg-(--neo-lavender)">
+        <h1 className="text-3xl sm:text-5xl">shared profile</h1>
+        <div className="flex items-center gap-4">
+          <Avatar
+            name={profile.character?.name ?? "?"}
+            src={profile.character?.imageUrl ?? undefined}
+          />
+          <div className="min-w-0">
+            <strong className="text-xl">
+              {profile.character?.name ?? "A RediSetHack learner"}
+            </strong>
+            <p>
+              adventurer rank {profile.adventurerRank} •{" "}
+              {formatXp(profile.totalXp)}
+            </p>
+          </div>
         </div>
-      </Window>
-      <Window title="ACCOMPLISHMENTS.EXE">
+      </Card>
+      <section className="space-y-4">
+        <h2 className="text-2xl">accomplishments</h2>
         <AccomplishmentSummary summary={profile} />
-      </Window>
-      <Window title="LEARNING_STREAK.EXE">
-        <p className="font-body text-sm font-bold text-foreground">
-          Current: {profile.currentStreak} • Longest: {profile.longestStreak} days
+      </section>
+      <Card flat className="space-y-2 bg-(--neo-teal)">
+        <h2 className="text-2xl">learning streak</h2>
+        <p>
+          current: {profile.currentStreak} • longest: {profile.longestStreak}{" "}
+          days
         </p>
-      </Window>
-      <Window title="BADGES.EXE">
+      </Card>
+      <section className="space-y-4">
+        <h2 className="text-2xl">badges</h2>
         {profile.badges.length === 0 ? (
-          <p className="font-body text-sm font-bold text-muted-foreground">
-            No Badges earned yet.
-          </p>
+          <p>No Badges earned yet.</p>
         ) : (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <ul className="grid gap-4 sm:grid-cols-2">
             {profile.badges.map((badge) => (
-              <BadgeTile
-                key={badge.slug}
-                name={badge.name}
-                description={badgeDescriptions[badge.slug]}
-                imageUrl={badge.imageUrl}
-                earnedCount={badge.count}
-              />
+              <li key={badge.slug} className="neo-card neo-flat space-y-3 p-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <Avatar name={badge.name} src={badge.imageUrl ?? undefined} />
+                  <strong className="min-w-16 flex-1">{badge.name}</strong>
+                  <Tag>earned ×{badge.count}</Tag>
+                </div>
+                {badgeDescriptions[badge.slug] && (
+                  <p className="text-sm text-(--neo-muted)">
+                    {badgeDescriptions[badge.slug]}
+                  </p>
+                )}
+              </li>
             ))}
           </ul>
         )}
-      </Window>
+      </section>
     </div>
   );
 }

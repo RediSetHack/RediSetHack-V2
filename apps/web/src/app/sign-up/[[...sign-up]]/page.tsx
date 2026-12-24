@@ -1,22 +1,17 @@
 import { SignUp } from "@clerk/nextjs";
-import { MinimalHeader } from "@/components/app-shell";
-import { Decorations, Window } from "@/components/y2k";
-import { clerkY2kAppearance } from "@/lib/clerk-appearance";
+import { PublicPage } from "@/components/public-page";
+import { Card } from "@/components/neo";
 
 export default function SignUpPage() {
   return (
-    <div className="y2k-grid relative flex min-h-screen flex-col pb-12">
-      <Decorations />
-      <MinimalHeader />
-      <main className="relative z-10 flex flex-1 items-center justify-center p-4">
-        <Window title="SIGN_UP.EXE" className="w-full max-w-md">
-          <SignUp
-            fallbackRedirectUrl="/sign-up/complete"
-            forceRedirectUrl="/sign-up/complete"
-            appearance={clerkY2kAppearance}
-          />
-        </Window>
-      </main>
-    </div>
+    <PublicPage>
+      <Card className="w-full max-w-md space-y-6 p-4 sm:p-6">
+        <h1 className="text-3xl">sign up</h1>
+        <SignUp
+          fallbackRedirectUrl="/sign-up/complete"
+          forceRedirectUrl="/sign-up/complete"
+        />
+      </Card>
+    </PublicPage>
   );
 }

@@ -1,3 +1,4 @@
+import { clerkAppearance } from "@/lib/clerk-appearance";
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { DM_Sans, Nunito, Press_Start_2P, VT323 } from "next/font/google";
@@ -40,92 +41,6 @@ const authLocalization = {
       "No account associated with this email, please sign up",
     external_account_not_found:
       "No account associated with this email, please sign up",
-  },
-};
-
-const clerkAppearance = {
-  variables: {
-    colorPrimary: "#FFD84D",
-    colorText: "#1A0A2E",
-    colorTextSecondary: "#6B4C6B",
-    colorBackground: "#FFF5DC",
-    colorInputBackground: "#FFFFFF",
-    colorInputText: "#1A0A2E",
-    borderRadius: "0px",
-  },
-  elements: {
-    card: {
-      backgroundColor: "#FFF5DC",
-      border: "2px solid #1A0A2E",
-      boxShadow: "6px 6px 0 #1A0A2E",
-      borderRadius: "0px",
-    },
-    headerTitle: {
-      fontFamily: "var(--font-pixel)",
-      fontSize: "12px",
-      lineHeight: 1.8,
-      color: "#1A0A2E",
-    },
-    headerSubtitle: {
-      fontFamily: "var(--font-body)",
-      fontWeight: 700,
-      color: "#6B4C6B",
-    },
-    socialButtonsBlockButton: {
-      fontFamily: "var(--font-body)",
-      fontWeight: 800,
-      textTransform: "uppercase",
-      fontSize: "12px",
-      border: "2px solid #1A0A2E",
-      boxShadow: "3px 3px 0 #1A0A2E",
-      borderRadius: "0px",
-      color: "#1A0A2E",
-    },
-    formButtonPrimary: {
-      fontFamily: "var(--font-pixel)",
-      fontSize: "10px",
-      textTransform: "uppercase",
-      border: "2px solid #1A0A2E",
-      boxShadow: "3px 3px 0 #1A0A2E",
-      borderRadius: "0px",
-      backgroundColor: "#FFD84D",
-      color: "#1A0A2E",
-      "&:hover": { filter: "brightness(1.08)" },
-      "&:active": { transform: "translate(3px, 3px)", boxShadow: "none" },
-    },
-    formFieldInput: {
-      fontFamily: "var(--font-body)",
-      fontWeight: 700,
-      border: "2px solid #1A0A2E",
-      boxShadow: "2px 2px 0 #1A0A2E",
-      borderRadius: "0px",
-      backgroundColor: "#FFFFFF",
-    },
-    formFieldLabel: {
-      fontFamily: "var(--font-body)",
-      fontWeight: 600,
-      textTransform: "uppercase",
-      fontSize: "11px",
-      color: "#6B4C6B",
-    },
-    footerActionLink: {
-      fontFamily: "var(--font-body)",
-      fontWeight: 700,
-      color: "#1A0A2E",
-    },
-    identityPreviewEditButton: {
-      fontFamily: "var(--font-body)",
-      fontWeight: 700,
-      borderRadius: "0px",
-    },
-    otpInput: {
-      fontFamily: "var(--font-pixel-lg)",
-      fontSize: "24px",
-      border: "2px solid #1A0A2E",
-      boxShadow: "2px 2px 0 #1A0A2E",
-      borderRadius: "0px",
-      backgroundColor: "#FFFFFF",
-    },
   },
 };
 

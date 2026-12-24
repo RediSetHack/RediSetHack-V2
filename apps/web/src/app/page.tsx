@@ -1,16 +1,10 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { Map, ScrollText, Code2, Award, Star } from "lucide-react";
-import { AppShell, MinimalHeader } from "@/components/app-shell";
+import { AppShell } from "@/components/app-shell";
 import { UnregisteredUserCard } from "@/components/unregistered-user-card";
-import {
-  AvatarOrInitial,
-  Decorations,
-  DesktopIcon,
-  Window,
-  XPChip,
-  buttonClasses,
-} from "@/components/y2k";
+import { Avatar, Card, IconBox, Tag, XPPill } from "@/components/neo";
+import { Decorations, PublicPage } from "@/components/public-page";
 import {
   getCurrentUser,
   getLeaderboard,
@@ -25,13 +19,12 @@ import {
 } from "@/lib/api-client";
 import { findNovelResume } from "@/lib/novel-resume";
 
-const LANGUAGES = [
-  { label: "Python", icon: <Code2 className="size-4" /> },
-  { label: "JavaScript", icon: <Code2 className="size-4" /> },
-  { label: "C++", icon: <Code2 className="size-4" /> },
-  { label: "C", icon: <Code2 className="size-4" /> },
-  { label: "Java", icon: <Code2 className="size-4" /> },
-];
+const features = [
+  [Map, "map", "Progress through Regions and Zones", "bg-(--neo-teal)"],
+  [ScrollText, "quests", "Timed quizzes with XP rewards", "bg-(--neo-pink)"],
+  [Code2, "codelab", "Run code in five languages", "bg-(--neo-lavender)"],
+  [Award, "badges", "Collect Badges and earn XP", "bg-(--neo-yellow)"],
+] as const;
 
 const DEFAULT_TOP_LEARNERS = [
   { rank: 1, name: "Ada Lovelace", totalXp: 1337 },
@@ -117,12 +110,9 @@ export default async function Home() {
 
   if (isNewUserWithoutAccount) {
     return (
-      <div className="y2k-grid relative min-h-screen">
-        <Decorations />
-        <main className="relative z-10 mx-auto flex w-full max-w-[1200px] items-center justify-center px-4 py-8">
-          <UnregisteredUserCard email={userEmail} apiUrl={apiUrl} />
-        </main>
-      </div>
+      <PublicPage header={false}>
+        <UnregisteredUserCard email={userEmail} apiUrl={apiUrl} />
+      </PublicPage>
     );
   }
 
@@ -142,107 +132,94 @@ export default async function Home() {
       eventError={eventError}
       role={role}
     >
-      <div className="flex flex-col gap-6">
-        <Window title="DASHBOARD.EXE">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-col gap-1">
-              <p className="font-pixel text-[10px] leading-relaxed">
-                Welcome back, {user?.firstName ?? user?.username ?? "Learner"}
-              </p>
-              <p className="font-body text-sm font-bold text-muted-foreground">
-                {userEmail}
-              </p>
+      <div className="neo-page public-page relative isolate pt-6 pb-16 xl:pb-6 wrap-anywhere">
+        <Decorations />
+        <div className="relative mx-auto max-w-4xl space-y-8">
+          <header className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 className="text-3xl sm:text-5xl">
+                welcome back, {user?.firstName ?? user?.username ?? "learner"}
+              </h1>
+              <p className="mt-2 text-(--neo-muted)">{userEmail}</p>
             </div>
             {isAdmin && (
-              <div className="flex items-center gap-2">
-                <span className="font-pixel text-[9px]">ADMIN</span>
-                <Link href="/admin" className={buttonClasses("secondary")}>
-                  CONTROL PANEL
-                </Link>
-              </div>
+              <Link
+                href="/admin"
+                className="neo-button neo-ghost neo-press bg-(--neo-surface)"
+              >
+                admin control panel
+              </Link>
             )}
-          </div>
-        </Window>
-
-        <section className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
-          <Window title="CONTINUE.EXE">
-            <div className="flex flex-col gap-3">
-              <p className="font-body text-sm font-bold">Continue where you left off</p>
-              <div className="flex flex-col gap-3 border-2 border-border bg-white p-3 shadow-[2px_2px_0_var(--border)] sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-col gap-1">
+          </header>
+          <Card className="space-y-5 bg-(--neo-lavender)">
+            <h2 className="text-2xl">continue where you left off</h2>
+            <Card
+              flat
+              className="flex flex-wrap items-center justify-between gap-4 p-4"
+            >
+              <div className="space-y-2">
+                <p className="text-sm">
                   {resumeTarget.regionName && resumeTarget.zoneName ? (
-                    <p className="font-body text-xs font-bold text-muted-foreground">
+                    <>
                       {resumeTarget.regionName} › {resumeTarget.zoneName}
-                    </p>
+                    </>
                   ) : (
-                    <p className="font-body text-xs font-bold text-muted-foreground">
-                      Next unlocked Stage
-                    </p>
+                    "next unlocked stage"
                   )}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-pixel text-[10px] leading-relaxed">
-                      {resumeTarget.stageTitle}
-                    </p>
-                    {resumeTarget.xpReward !== undefined && (
-                      <XPChip xp={resumeTarget.xpReward} />
-                    )}
-                  </div>
+                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <strong className="text-xl">{resumeTarget.stageTitle}</strong>
+                  {resumeTarget.xpReward !== undefined && (
+                    <XPPill xp={resumeTarget.xpReward} />
+                  )}
                 </div>
-                <Link href={resumeTarget.href} className={buttonClasses("primary")}>
-                  CONTINUE
-                </Link>
               </div>
-            </div>
-          </Window>
-          <Window title="TODAY.EXE">
-            <div className="flex flex-col gap-2">
-              <p className="font-body text-sm font-bold">Today&apos;s Event</p>
-              <div className="flex items-center gap-2">
-                {event?.eventType === "bonus" ? (
-                  <>
-                    <Star aria-hidden="true" className="size-4 text-sparkle" />
-                    <span className="font-pixel text-[9px]">BONUS DAY ×{event.xpMultiplier} XP</span>
-                  </>
-                ) : (
-                  <>
-                    <Star aria-hidden="true" className="size-4" />
-                    <span className="font-pixel text-[9px]">NORMAL DAY</span>
-                  </>
-                )}
-              </div>
-            </div>
-          </Window>
-        </section>
-
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Window title="RANK.EXE">
-            <div className="flex items-center justify-between">
-              <p className="font-body text-sm font-bold">Adventurer Rank</p>
-              <span className="font-pixel-lg text-xl">LV {rank}</span>
-            </div>
-          </Window>
-          <Window title="XP.EXE">
-            <div className="flex items-center justify-between">
-              <p className="font-body text-sm font-bold">Total XP</p>
-              <XPChip xp={totalXp} />
-            </div>
-          </Window>
-          <Window title="BADGES.EXE">
-            <div className="flex items-center justify-between">
-              <p className="font-body text-sm font-bold">Badges count</p>
-              <span className="font-pixel-lg text-xl">{badgeCount}</span>
-            </div>
-          </Window>
-        </section>
-
-        <section className="flex flex-wrap items-center gap-3">
-          <Link href="/quests" className={buttonClasses("secondary")}>
-            QUESTS
-          </Link>
-          <Link href="/codelab" className={buttonClasses("secondary")}>
-            CODELAB
-          </Link>
-        </section>
+              <Link
+                href={resumeTarget.href}
+                className="neo-button neo-primary neo-press"
+              >
+                continue
+              </Link>
+            </Card>
+          </Card>
+          <dl className="grid gap-4 sm:grid-cols-3">
+            {[
+              ["adventurer rank", "level " + rank],
+              ["total xp", totalXp + " XP"],
+              ["badges", badgeCount],
+            ].map(([label, value]) => (
+              <Card
+                flat
+                key={label}
+                className="flex flex-wrap items-center justify-between gap-2 p-4 sm:block"
+              >
+                <dt>{label}</dt>
+                <dd className="text-2xl font-extrabold">{value}</dd>
+              </Card>
+            ))}
+          </dl>
+          <div className="flex flex-wrap items-center gap-4">
+            <Tag className="mr-auto">
+              <Star aria-hidden className="size-4" />
+              today ·{" "}
+              {event?.eventType === "bonus"
+                ? `bonus day ×${event.xpMultiplier} XP`
+                : "normal day"}
+            </Tag>
+            <Link
+              href="/quests"
+              className="neo-button neo-ghost neo-press bg-(--neo-surface)"
+            >
+              quests
+            </Link>
+            <Link
+              href="/codelab"
+              className="neo-button neo-ghost neo-press bg-(--neo-surface)"
+            >
+              codelab
+            </Link>
+          </div>
+        </div>
       </div>
     </AppShell>
   );
@@ -272,96 +249,65 @@ async function VisitorHome({
       : DEFAULT_TOP_LEARNERS;
 
   return (
-    <div className="y2k-grid relative flex min-h-screen flex-col pb-12">
-      <Decorations />
-      <MinimalHeader />
-      <main className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-6 px-4 py-8">
-        <Window title="WELCOME.EXE">
-          <div className="flex flex-col items-start gap-4">
-            <h1 className="font-pixel text-base leading-relaxed sm:text-lg">
-              Learn to code. Level up.
-            </h1>
-            <p className="max-w-2xl font-body text-sm font-bold text-muted-foreground">
-              Progress through curated Regions, Zones, and Stages. Solve code
-              challenges in the Codelab, take timed Quests, and earn XP and
-              Badges.
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <Link href="/sign-up" className={buttonClasses("primary")}>
-                SIGN UP
-              </Link>
-              <Link href="/sign-in" className={buttonClasses("secondary")}>
-                SIGN IN
-              </Link>
-            </div>
+    <PublicPage>
+      <section className="grid w-full items-center gap-12 py-8 lg:grid-cols-[3fr_2fr] lg:py-16">
+        <div className="space-y-6">
+          <h1 className="max-w-[12ch] text-[clamp(2.75rem,7vw,5rem)]">
+            learn to code. level up.
+          </h1>
+          <p className="max-w-md text-lg leading-relaxed text-(--neo-muted)">
+            Write your first program, test your skills in timed quests and earn
+            XP as you explore the map.
+          </p>
+          <div className="flex flex-wrap gap-4">
+            <Link
+              href="/sign-up"
+              className="neo-button neo-pill neo-press px-8"
+            >
+              sign up
+            </Link>
+            <Link
+              href="/sign-in"
+              className="neo-button neo-ghost neo-press bg-(--neo-surface)"
+            >
+              sign in
+            </Link>
           </div>
-        </Window>
-
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Window title="MAP.EXE" className="lg:translate-y-0">
-            <div className="flex flex-col gap-2">
-              <Map aria-hidden="true" className="size-5" />
-              <p className="font-body text-sm font-bold">
-                Progress through Regions and Zones
-              </p>
-            </div>
-          </Window>
-          <Window title="QUESTS.EXE" className="lg:translate-y-2">
-            <div className="flex flex-col gap-2">
-              <ScrollText aria-hidden="true" className="size-5" />
-              <p className="font-body text-sm font-bold">
-                Timed quizzes with XP rewards
-              </p>
-            </div>
-          </Window>
-          <Window title="CODELAB.EXE" className="lg:translate-y-1">
-            <div className="flex flex-col gap-2">
-              <Code2 aria-hidden="true" className="size-5" />
-              <p className="font-body text-sm font-bold">
-                Run code in five languages
-              </p>
-            </div>
-          </Window>
-          <Window title="BADGES.EXE" className="lg:translate-y-3">
-            <div className="flex flex-col gap-2">
-              <Award aria-hidden="true" className="size-5" />
-              <p className="font-body text-sm font-bold">
-                Collect Badges and earn XP
-              </p>
-            </div>
-          </Window>
-        </section>
-
-        <section className="flex flex-wrap items-center justify-center gap-6">
-          {LANGUAGES.map((lang) => (
-            <DesktopIcon key={lang.label} icon={lang.icon} label={lang.label} />
-          ))}
-        </section>
-
-        <Window title="TOP LEARNERS">
-          <div className="flex flex-col gap-2">
-            <ol className="flex flex-col divide-y divide-border/40">
-              {entries.map((entry) => (
-                <li key={entry.rank} className="flex items-center gap-3 py-2">
-                  <span className="w-6 font-pixel text-[9px]">#{entry.rank}</span>
-                  <AvatarOrInitial name={entry.name} className="size-8" />
-                  <span className="flex-1 font-body text-sm font-bold">
-                    {entry.name}
-                  </span>
-                  <XPChip xp={entry.totalXp} />
-                </li>
-              ))}
-            </ol>
-          </div>
-        </Window>
-
-        <footer className="flex flex-col items-center gap-2 pb-4 text-center">
-          <div className="flex items-center gap-2 font-pixel text-[9px]">
-            <span>© RediSetHack</span>
-            <span aria-hidden="true">×××</span>
-          </div>
-        </footer>
-      </main>
-    </div>
+        </div>
+        <Card className="min-w-0 space-y-5 bg-(--neo-lavender) p-4 sm:p-6">
+          <h2 className="text-3xl">top learners</h2>
+          <ol className="space-y-3">
+            {entries.map((entry) => (
+              <li
+                key={entry.rank}
+                className="neo-card neo-flat flex flex-wrap items-center gap-3 p-3 font-bold"
+              >
+                <span>#{entry.rank}</span>
+                <Avatar name={entry.name} />
+                <span className="min-w-12 flex-1">{entry.name}</span>
+                <XPPill xp={entry.totalXp} />
+              </li>
+            ))}
+          </ol>
+        </Card>
+      </section>
+      <section className="neo-stagger mt-8 grid w-full gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {features.map(([Icon, title, copy, color]) => (
+          <Card flat key={title} className="space-y-3">
+            <IconBox className={color}>
+              <Icon aria-hidden className="size-5" />
+            </IconBox>
+            <h2 className="text-2xl">{title}</h2>
+            <p className="text-(--neo-muted)">{copy}</p>
+          </Card>
+        ))}
+      </section>
+      <div className="my-10 flex flex-wrap justify-center gap-3">
+        {["Python", "JavaScript", "C++", "C", "Java"].map((language) => (
+          <Tag key={language}>{language}</Tag>
+        ))}
+      </div>
+      <footer>© RediSetHack</footer>
+    </PublicPage>
   );
 }

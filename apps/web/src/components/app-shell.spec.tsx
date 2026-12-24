@@ -65,23 +65,21 @@ describe("EventBanner variants", () => {
     }
   });
 
-  it("renders Normal Day copy and NORMAL DAY status chip", () => {
+  it("renders Normal Day copy and normal day status chip", () => {
     const html = renderToStaticMarkup(
       <EventBanner event={normalEvent} error={false} />,
     );
-    expect(html).toContain("NORMAL DAY");
+    expect(html).toContain("normal day");
     expect(html).toContain("Today&#x27;s Event: a Normal day, no XP bonus.");
-    expect(html).not.toContain("BONUS DAY");
+    expect(html).not.toContain("bonus day");
   });
 
-  it("renders Bonus Day copy with marching-ants border and multiplier", () => {
+  it("renders Bonus Day copy with multiplier", () => {
     const html = renderToStaticMarkup(
       <EventBanner event={bonusEvent} error={false} />,
     );
-    expect(html).toContain("BONUS DAY ×2 XP");
+    expect(html).toContain("bonus day ×2 XP");
     expect(html).toContain("Today&#x27;s Event: ×2 XP — make it count!");
-    expect(html).toContain("y2k-marching-ants");
-    expect(html).toContain('data-testid="bonus-badge"');
   });
 
   it("hides the banner completely on error", () => {
@@ -166,7 +164,7 @@ describe("AppShell", () => {
     }
     expect(html).toContain("level 4");
     expect(html).toContain("1240 XP");
-    expect(html).toMatch(/<\/header>.*BONUS DAY ×2 XP.*page content/);
+    expect(html).toMatch(/<\/header>.*bonus day ×2 XP.*page content/);
   });
 
   it.each(["user", "contributor", "admin"])(

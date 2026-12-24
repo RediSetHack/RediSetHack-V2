@@ -1,12 +1,15 @@
 import { SharedProfileView } from "@/components/shared-profile-view";
-import { MinimalHeader } from "@/components/app-shell";
-import { ApiError, getBadgeDefinitions, getSharedProfile, type SharedProfile } from "@/lib/api-client";
-import { Decorations } from "@/components/y2k";
+import { PublicPage } from "@/components/public-page";
+import {
+  ApiError,
+  getBadgeDefinitions,
+  getSharedProfile,
+  type SharedProfile,
+} from "@/lib/api-client";
 
-// Public: lives outside the (app) group, so it does not require sign-in and
-// renders without the signed-in App Shell, showing only the wordmark,
-// the public summary and the desktop backdrop.
-export default async function SharedProfilePage({ params }: Readonly<{ params: Promise<{ shareId: string }> }>) {
+export default async function SharedProfilePage({
+  params,
+}: Readonly<{ params: Promise<{ shareId: string }> }>) {
   const { shareId } = await params;
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
   let profile: SharedProfile | null = null;
@@ -31,16 +34,14 @@ export default async function SharedProfilePage({ params }: Readonly<{ params: P
   }
 
   return (
-    <div className="y2k-grid relative flex min-h-screen flex-col pb-12">
-      <Decorations />
-      <MinimalHeader />
-      <main className="relative z-10 mx-auto w-full max-w-4xl flex-1 p-6 sm:p-10">
+    <PublicPage>
+      <div className="w-full max-w-4xl">
         <SharedProfileView
           profile={profile}
           error={error}
           badgeDescriptions={badgeDescriptions}
         />
-      </main>
-    </div>
+      </div>
+    </PublicPage>
   );
 }

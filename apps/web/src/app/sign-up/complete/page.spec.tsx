@@ -1,7 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockAuth, mockSyncUser, mockRedirect, mockGetProfile, mockGetCharacters } = vi.hoisted(() => ({
+const {
+  mockAuth,
+  mockSyncUser,
+  mockRedirect,
+  mockGetProfile,
+  mockGetCharacters,
+} = vi.hoisted(() => ({
   mockAuth: vi.fn(),
   mockSyncUser: vi.fn(),
   mockRedirect: vi.fn(),
@@ -35,7 +41,10 @@ describe("sign-up completion", () => {
   beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_API_URL", "http://localhost:3001");
     vi.clearAllMocks();
-    mockAuth.mockResolvedValue({ userId: "user_123", getToken: vi.fn().mockResolvedValue("token") });
+    mockAuth.mockResolvedValue({
+      userId: "user_123",
+      getToken: vi.fn().mockResolvedValue("token"),
+    });
     mockSyncUser.mockResolvedValue({});
     mockGetProfile.mockResolvedValue({ character: null });
     mockGetCharacters.mockResolvedValue([]);
@@ -44,8 +53,8 @@ describe("sign-up completion", () => {
   it("syncs the user and renders picker when no character", async () => {
     const markup = renderToStaticMarkup(await SignUpCompletePage());
     expect(mockSyncUser).toHaveBeenCalledWith("http://localhost:3001", "token");
-    expect(markup).toContain("PICK_YOUR_CHARACTER.EXE");
-    expect(markup).toContain("STEP 2 OF 2");
+    expect(markup).toContain("pick your character");
+    expect(markup).toContain("step 2 of 2");
   });
 
   it("redirects home when profile has character", async () => {
@@ -56,15 +65,18 @@ describe("sign-up completion", () => {
   it("shows retry UI when sync returns 503", async () => {
     mockSyncUser.mockRejectedValue(new Error("503"));
     const markup = renderToStaticMarkup(await SignUpCompletePage());
-    expect(markup).toContain("role=\"alert\"");
-    expect(markup).toContain("Retry onboarding");
+    expect(markup).toContain('role="alert"');
+    expect(markup).toContain("retry onboarding");
   });
 
   it("shows retry UI when Clerk returns no token", async () => {
-    mockAuth.mockResolvedValue({ userId: "user_123", getToken: vi.fn().mockResolvedValue(null) });
+    mockAuth.mockResolvedValue({
+      userId: "user_123",
+      getToken: vi.fn().mockResolvedValue(null),
+    });
     const markup = renderToStaticMarkup(await SignUpCompletePage());
-    expect(markup).toContain("role=\"alert\"");
-    expect(markup).toContain("Retry onboarding");
+    expect(markup).toContain('role="alert"');
+    expect(markup).toContain("retry onboarding");
     expect(mockSyncUser).not.toHaveBeenCalled();
   });
 });

@@ -1,21 +1,22 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockGetSharedProfile, mockGetBadgeDefinitions, MockApiError } = vi.hoisted(() => {
-  class ApiError extends Error {
-    constructor(
-      public readonly status: number,
-      message: string,
-    ) {
-      super(message);
+const { mockGetSharedProfile, mockGetBadgeDefinitions, MockApiError } =
+  vi.hoisted(() => {
+    class ApiError extends Error {
+      constructor(
+        public readonly status: number,
+        message: string,
+      ) {
+        super(message);
+      }
     }
-  }
-  return {
-    mockGetSharedProfile: vi.fn(),
-    mockGetBadgeDefinitions: vi.fn(),
-    MockApiError: ApiError,
-  };
-});
+    return {
+      mockGetSharedProfile: vi.fn(),
+      mockGetBadgeDefinitions: vi.fn(),
+      MockApiError: ApiError,
+    };
+  });
 
 vi.mock("@/lib/api-client", () => ({
   ApiError: MockApiError,
@@ -28,7 +29,9 @@ import { sharedProfileFixture } from "@/test/fixtures";
 
 async function renderPage() {
   return renderToStaticMarkup(
-    await SharedProfilePage({ params: Promise.resolve({ shareId: "share-123" }) }),
+    await SharedProfilePage({
+      params: Promise.resolve({ shareId: "share-123" }),
+    }),
   );
 }
 
@@ -43,7 +46,11 @@ describe("shared profile page", () => {
         slug: "pull-shark",
         description: "Earned for pulling three quests",
         imageUrl: null,
-        criteria: { trigger: "cumulative", target: "stage_completions", threshold: 5 },
+        criteria: {
+          trigger: "cumulative",
+          target: "stage_completions",
+          threshold: 5,
+        },
       },
     ]);
   });
@@ -51,13 +58,13 @@ describe("shared profile page", () => {
   it("renders the public summary without the signed-in App Shell", async () => {
     const markup = await renderPage();
 
-    expect(markup).toContain("SHARED_PROFILE.EXE");
+    expect(markup).toContain("shared profile");
     expect(markup).toContain("Kalayaan");
-    expect(markup).toContain("Earned ×3");
+    expect(markup).toContain("earned ×3");
     // The signed-in shell (account menu, Event banner) is absent.
     expect(markup).not.toContain('aria-label="account menu"');
-    expect(markup).not.toContain("NORMAL DAY");
-    expect(markup).not.toContain("BONUS DAY");
+    expect(markup).not.toContain("normal day");
+    expect(markup).not.toContain("bonus day");
   });
 
   it("keeps the public wordmark header", async () => {
