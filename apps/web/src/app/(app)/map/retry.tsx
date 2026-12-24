@@ -5,7 +5,7 @@ export function Retry() {
   const router = useRouter();
   return (
     <Button variant="ghost" onClick={() => router.refresh()}>
-      Try again
+      try again
     </Button>
   );
 }

@@ -42,7 +42,7 @@ describe("region zones page", () => {
     mockGetRegions.mockRejectedValue(new Error("boom"));
     const markup = renderToStaticMarkup(await RegionZonesPage(params));
     expect(markup).toContain("Catalog could not be loaded. Please try again.");
-    expect(markup).toContain("Try again");
+    expect(markup).toContain("try again");
   });
 
   it("renders the empty state when the Region has no Zones", async () => {
@@ -61,7 +61,7 @@ describe("region zones page", () => {
   it("shows story and a 0 / 0 summary for an empty Novel chapter", async () => {
     mockGetZones.mockResolvedValue([chapter]);
     const markup = renderToStaticMarkup(await RegionZonesPage(novelParams));
-    expect(markup).toContain("story");
+    expect(markup).toContain(">story</h2>");
     expect(markup).toContain("The network hums with secrets.");
     expect(markup).toContain("chapter 1: first contact");
     expect(markup).toContain("0 / 0");

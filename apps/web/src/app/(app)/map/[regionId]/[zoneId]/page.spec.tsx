@@ -75,7 +75,7 @@ describe("zone stages page", () => {
     mockGetStages.mockRejectedValue(new Error("boom"));
     const markup = renderToStaticMarkup(await ZoneStagesPage(params));
     expect(markup).toContain("Stages could not be loaded. Please try again.");
-    expect(markup).toContain("Try again");
+    expect(markup).toContain("try again");
     expect(markup).toContain('href="/map"');
     expect(markup).toContain('href="/map/1"');
   });

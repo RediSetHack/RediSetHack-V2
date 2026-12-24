@@ -102,7 +102,7 @@ describe("stage lesson page", () => {
     mockGetLesson.mockRejectedValue(new Error("boom"));
     const markup = renderToStaticMarkup(await StagePage(params));
     expect(markup).toContain("The Lesson could not be loaded. Please try again.");
-    expect(markup).toContain("Try again");
+    expect(markup).toContain("try again");
   });
 
   it("shows the no-XP notice and a disabled completed button for a completed Stage", async () => {

@@ -14,7 +14,7 @@ describe("map regions page", () => {
     mockGetRegions.mockRejectedValue(new Error("boom"));
     const markup = renderToStaticMarkup(await MapPage());
     expect(markup).toContain("Regions could not be loaded. Please try again.");
-    expect(markup).toContain("Try again");
+    expect(markup).toContain("try again");
   });
 
   it("renders the empty state when there are no Regions", async () => {

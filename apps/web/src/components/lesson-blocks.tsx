@@ -37,7 +37,7 @@ async function codeBlock(
   const html = await highlight(content, language);
   return (
     <Card flat className="min-w-0 p-3">
-      <figure className="[&_pre]:overflow-x-auto [&_pre]:py-3 [&_pre]:text-base">
+      <figure className="[&_pre]:overflow-x-auto [&_pre]:p-3 [&_pre]:text-base">
         <figcaption className="flex flex-wrap items-center justify-between gap-2 font-bold">
           <span>{title ?? (language || "code")}</span>
           {copyable && <CopyButton content={content} />}
