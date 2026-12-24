@@ -140,7 +140,7 @@ export default async function Home() {
       profileError={profileError}
       event={event}
       eventError={eventError}
-      isAdmin={isAdmin}
+      role={role}
     >
       <div className="flex flex-col gap-6">
         <Window title="DASHBOARD.EXE">

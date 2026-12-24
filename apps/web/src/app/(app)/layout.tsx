@@ -30,7 +30,6 @@ export default async function AppLayout({
   const eventError = eventResult.status === "rejected";
   const userValue = user.status === "fulfilled" ? user.value : null;
   const role = (userValue?.publicMetadata?.role as string | undefined) ?? "user";
-  const isAdmin = role === "admin";
 
   // Onboarding isn't finished until a Character is chosen — send the
   // learner back to the picker before they reach the platform.
@@ -44,7 +43,7 @@ export default async function AppLayout({
       profileError={profileError}
       event={event}
       eventError={eventError}
-      isAdmin={isAdmin}
+      role={role}
     >
       {children}
     </AppShell>

@@ -54,8 +54,8 @@ describe("shared profile page", () => {
     expect(markup).toContain("SHARED_PROFILE.EXE");
     expect(markup).toContain("Kalayaan");
     expect(markup).toContain("Earned ×3");
-    // The signed-in shell (Taskbar, Player chip, Event banner) is absent.
-    expect(markup).not.toContain('aria-label="Taskbar"');
+    // The signed-in shell (account menu, Event banner) is absent.
+    expect(markup).not.toContain('aria-label="account menu"');
     expect(markup).not.toContain("NORMAL DAY");
     expect(markup).not.toContain("BONUS DAY");
   });
@@ -63,7 +63,7 @@ describe("shared profile page", () => {
   it("keeps the public wordmark header", async () => {
     const markup = await renderPage();
 
-    expect(markup).toContain("REDISETHACK");
+    expect(markup).toContain("redisethack");
     expect(markup).toContain('href="/sign-in"');
   });
 
@@ -73,7 +73,7 @@ describe("shared profile page", () => {
     const markup = await renderPage();
 
     expect(markup).toContain("revoked");
-    expect(markup).not.toContain('aria-label="Taskbar"');
+    expect(markup).not.toContain('aria-label="account menu"');
   });
 
   it("announces a failed lookup", async () => {
