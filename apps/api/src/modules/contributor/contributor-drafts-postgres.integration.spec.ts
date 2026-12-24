@@ -145,6 +145,14 @@ describe.skipIf(!databaseUrl)('Contributor drafts through HTTP with PostgreSQL',
     await http().post(api()).set(as(owner)).send({ zoneId, title: 'T', lessonContent: exercise }).expect(400);
   });
 
+  it('rejects a Stage draft when its selected Zone has since been archived', async () => {
+    const [chosen] = await database.insert(zones).values({ regionId, name: 'Retired', slug: `retired-${suffix}` }).returning();
+    await database.update(zones).set({ archivedAt: new Date() }).where(eq(zones.id, chosen!.id));
+
+    const response = await http().post(api()).set(as(owner)).send({ zoneId: chosen!.id, ...body }).expect(404);
+    expect(response.body.message).toContain('archived');
+  });
+
   it('reviews one submitted revision, publishes it to learners, and unpublishes without deleting learner history', async () => {
     const draft = await create();
     await http().post(api(`/${draft.id}/submit`)).set(as(owner)).send({ revision: 1 }).expect(201);

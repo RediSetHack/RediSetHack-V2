@@ -1,3 +1,6 @@
+// @vitest-environment happy-dom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -90,4 +93,52 @@ it("edits multiple Quests with independent answer choices even when question IDs
     expect(html).toContain(label);
   }
   expect(new Set(Array.from(html.matchAll(/name="(correct-[^"]+)"/g), (match) => match[1])).size).toBe(2);
+});
+
+vi.mock("./admin/use-catalog", () => ({
+  useToken: () => ({ token: "tok" }),
+  useCatalog: () => ({
+    regions: [{ id: 1, name: "Python" }, { id: 2, name: "Web" }],
+    zones: [
+      { id: 10, regionId: 1, name: "Loops" },
+      { id: 20, regionId: 2, name: "HTML" },
+    ],
+    stages: [],
+    loading: false,
+    error: false,
+  }),
+}));
+
+it("limits Stage drafts to the chosen Region and clears the Zone when switching Regions", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const choose = (select: HTMLSelectElement, value: string) =>
+    act(() => {
+      select.value = value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  try {
+    act(() => root.render(<ContributorDrafts apiUrl="http://api.test" initial={[]} />));
+    const region = container.querySelector<HTMLSelectElement>("#draft-region")!;
+    const zone = container.querySelector<HTMLSelectElement>("#draft-parent")!;
+    expect(region?.textContent).toContain("Python");
+    expect(zone.disabled).toBe(true);
+    expect(zone.options).toHaveLength(1);
+    choose(region, "1");
+    expect(zone.disabled).toBe(false);
+    expect(zone.textContent).toContain("Loops");
+    expect(zone.textContent).not.toContain("HTML");
+    choose(zone, "10");
+    expect(zone.value).toBe("10");
+    choose(region, "2");
+    expect(zone.value).toBe("");
+    expect(zone.textContent).toContain("HTML");
+    expect(zone.textContent).not.toContain("Loops");
+    choose(region, "1");
+    expect(zone.value).toBe("");
+  } finally {
+    act(() => root.unmount());
+    vi.unstubAllGlobals();
+  }
 });

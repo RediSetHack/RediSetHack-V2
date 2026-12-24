@@ -156,16 +156,23 @@ export function ContributorDrafts({ apiUrl, initial }: Readonly<{ apiUrl: string
   const catalog = useCatalog(useToken(), { stages: true });
   const [drafts, setDrafts] = useState(initial);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [regionId, setRegionId] = useState("");
   const [form, setForm] = useState<DraftForm>(() => blankForm("stage"));
   const [errors, setErrors] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const selected = drafts.find((d) => d.id === selectedId) ?? null;
   const locked = selected !== null && selected.status !== "draft" && selected.status !== "revision-needed";
   const set = (patch: Partial<DraftForm>) => setForm((current) => ({ ...current, ...patch }));
-  const parents = useMemo(() => parentOptions(form.kind, catalog), [form.kind, catalog]);
+  const parents = useMemo(() => {
+    if (form.kind !== "stage") return parentOptions(form.kind, catalog);
+    return catalog.zones
+      .filter((zone) => String(zone.regionId) === regionId)
+      .map((zone) => ({ id: zone.id, label: zone.name }));
+  }, [form.kind, catalog, regionId]);
   const parentLabel = (draft: ContributorDraftItem) => labelParent(draft, catalog);
 
   const open = (draft: ContributorDraftItem | null, kind: ContributorDraftKind = form.kind) => {
+    setRegionId("");
     setSelectedId(draft?.id ?? null);
     setForm(draft ? formFromDraft(draft) : blankForm(kind));
     setErrors([]);
@@ -278,11 +285,29 @@ export function ContributorDrafts({ apiUrl, initial }: Readonly<{ apiUrl: string
           {selected?.status === "revision-needed" && (
             <p className="font-body text-sm font-bold text-muted-foreground">A reviewer requested changes. Save an updated revision and submit it for review again.</p>
           )}
+          {!selected && form.kind === "stage" && (
+            <Field id="draft-region" label="Region on the map">
+              <Y2kSelect
+                id="draft-region"
+                value={regionId}
+                disabled={catalog.loading || catalog.error}
+                onChange={(event) => {
+                  setRegionId(event.target.value);
+                  set({ parentId: null });
+                }}
+              >
+                <option value="">{catalog.loading ? "Loading the map…" : catalog.error ? "Could not load the map" : "Choose a region…"}</option>
+                {catalog.regions.map((region) => (
+                  <option key={region.id} value={region.id}>{region.name}</option>
+                ))}
+              </Y2kSelect>
+            </Field>
+          )}
           <Field id="draft-parent" label={`${info.parent === "region" ? "Region" : info.parent === "zone" ? "Zone" : "Stage"} on the map`}>
             {selected ? (
               <p id="draft-parent" className="font-body text-sm">{parentLabel(selected)}</p>
             ) : (
-              <Y2kSelect id="draft-parent" value={form.parentId ?? ""} onChange={(e) => set({ parentId: e.target.value ? Number(e.target.value) : null })} disabled={catalog.loading}>
+              <Y2kSelect id="draft-parent" value={form.parentId ?? ""} onChange={(e) => set({ parentId: e.target.value ? Number(e.target.value) : null })} disabled={catalog.loading || (form.kind === "stage" && !regionId)}>
                 <option value="">{catalog.loading ? "Loading the map…" : catalog.error ? "Could not load the map" : `Choose a ${info.parent}…`}</option>
                 {parents.map((option) => (
                   <option key={option.id} value={option.id}>
