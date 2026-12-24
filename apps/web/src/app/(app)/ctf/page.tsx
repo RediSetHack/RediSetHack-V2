@@ -4,7 +4,6 @@ import { ChevronLeft } from "lucide-react";
 import { CtfChallengeView } from "@/components/ctf-challenge";
 import { CtfChallengeList } from "@/components/ctf-challenge-list";
 import { getCtfChallenges, type CtfSummary } from "@/lib/api-client";
-import { Breadcrumb, Sparkle, Window, buttonClasses } from "@/components/y2k";
 
 export default async function CtfPage({
   searchParams,
@@ -14,9 +13,9 @@ export default async function CtfPage({
   const id = Number(challenge) > 0 ? Number(challenge) : undefined;
   if (id) {
     return (
-      <div className="mx-auto w-full max-w-4xl flex-1 space-y-4 p-6 sm:p-10">
-        <Link href="/ctf" className={buttonClasses("ghost")}>
-          <ChevronLeft aria-hidden="true" className="size-3" /> ALL CHALLENGES
+      <div className="neo-page mx-auto w-full max-w-4xl flex-1 space-y-4 p-4 sm:p-10">
+        <Link href="/ctf" className="neo-button neo-press neo-ghost">
+          <ChevronLeft aria-hidden="true" className="size-3" /> all challenges
         </Link>
         <CtfChallengeView apiUrl={apiUrl} challengeId={id} />
       </div>
@@ -32,20 +31,11 @@ export default async function CtfPage({
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl flex-1 space-y-6 p-6 sm:p-10">
-      <Window title={<Breadcrumb items={[{ label: "CTF" }]} />}>
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h1 className="font-pixel text-xl leading-relaxed text-foreground">
-              CTF
-            </h1>
-            <p className="mt-2 font-body text-sm font-bold text-muted-foreground">
-              Capture the flag. Solve a challenge to earn XP.
-            </p>
-          </div>
-          <Sparkle size={20} />
-        </div>
-      </Window>
+    <div className="neo-page mx-auto w-full max-w-5xl flex-1 space-y-6 p-4 sm:p-10">
+      <header className="space-y-2">
+        <h1 className="text-4xl">ctf</h1>
+        <p>Capture the flag. Solve a challenge to earn XP.</p>
+      </header>
       <CtfChallengeList challenges={challenges} error={challenges === null} />
     </div>
   );

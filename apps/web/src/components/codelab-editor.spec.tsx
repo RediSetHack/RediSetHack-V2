@@ -13,7 +13,7 @@ import {
   AttemptPanel,
   CodeEditor,
   CodelabEditor,
-  OutputWindow,
+  OutputPanel,
   RunControls,
 } from "./codelab-editor";
 
@@ -26,10 +26,10 @@ const cleanRun = {
   failureType: "none" as const,
 };
 
-describe("OutputWindow", () => {
+describe("OutputPanel", () => {
   it("shows the run time and stdout for a clean exit", () => {
     const markup = renderToStaticMarkup(
-      <OutputWindow result={cleanRun} learnerElapsedTimeMs={130} />,
+      <OutputPanel result={cleanRun} learnerElapsedTimeMs={130} />,
     );
 
     expect(markup).toContain("Ran in 42ms");
@@ -37,9 +37,9 @@ describe("OutputWindow", () => {
     expect(markup).not.toContain("Program produced no output.");
   });
 
-  it("shows the exit code and colours stderr as danger", () => {
+  it("shows the exit code and labels standard error", () => {
     const markup = renderToStaticMarkup(
-      <OutputWindow
+      <OutputPanel
         learnerElapsedTimeMs={130}
         result={{
           ...cleanRun,
@@ -53,13 +53,13 @@ describe("OutputWindow", () => {
 
     expect(markup).toContain("Program exited with code 1");
     expect(markup).toContain("Traceback: boom");
-    expect(markup).toContain("text-btn-danger");
+    expect(markup).toContain("Standard error");
     expect(markup).not.toContain("Program produced no output.");
   });
 
   it("shows the empty-output copy when nothing was printed", () => {
     const markup = renderToStaticMarkup(
-      <OutputWindow
+      <OutputPanel
         result={{ ...cleanRun, stdout: "", stderr: "" }}
         learnerElapsedTimeMs={130}
       />,
@@ -94,14 +94,18 @@ describe("CodeEditor", () => {
       <CodeEditor id="code-input" label="Code" value="x" onChange={() => {}} />,
     );
 
-    expect(markup).toContain("min-h-64");
     expect(markup).toContain("height:256px");
   });
 
   it("gives the gutter the same height as the code so the numbers scroll with it", () => {
     const lines = Array.from({ length: 40 }, (_, i) => `line ${i}`).join("\n");
     const markup = renderToStaticMarkup(
-      <CodeEditor id="code-input" label="Code" value={lines} onChange={() => {}} />,
+      <CodeEditor
+        id="code-input"
+        label="Code"
+        value={lines}
+        onChange={() => {}}
+      />,
     );
 
     // The editor caps at 640px; both boxes carry that height, so the gutter
@@ -121,27 +125,26 @@ describe("CodeEditor", () => {
 });
 
 describe("RunControls", () => {
-  it("enables RUN and shows no progress bar while idle", () => {
+  it("enables run and shows no progress bar while idle", () => {
     const markup = renderToStaticMarkup(
       <RunControls isRunning={false} onRun={() => {}} onReset={() => {}} />,
     );
 
-    expect(markup).toContain("RUN");
-    expect(markup).not.toContain("RUNNING");
-    expect(markup).not.toContain('role="progressbar"');
+    expect(markup).toContain("run");
+    expect(markup).not.toContain("running");
+    expect(markup).not.toContain("<progress");
     // The button classes mention "disabled:" — match the attribute itself.
     expect(markup).not.toMatch(/<button[^>]*\sdisabled=""/);
   });
 
-  it("disables RUN and shows the marching bar while running", () => {
+  it("disables run and shows the progress bar while running", () => {
     const markup = renderToStaticMarkup(
       <RunControls isRunning onRun={() => {}} onReset={() => {}} />,
     );
 
-    expect(markup).toContain("RUNNING…");
+    expect(markup).toContain("running…");
     expect(markup).toMatch(/<button[^>]*\sdisabled=""/);
-    expect(markup).toContain('role="progressbar"');
-    expect(markup).toContain("y2k-progress-indeterminate");
+    expect(markup).toContain("<progress");
     expect(markup).toContain("Running your code");
   });
 
@@ -167,13 +170,13 @@ describe("RunControls", () => {
       <RunControls isRunning={false} onRun={() => {}} onReset={() => {}} />,
     );
 
-    expect(withActivity).toContain("SUBMIT FOR GRADING");
-    expect(withoutActivity).not.toContain("SUBMIT FOR GRADING");
+    expect(withActivity).toContain("submit for grading");
+    expect(withoutActivity).not.toContain("submit for grading");
   });
 });
 
 describe("ActivityPanel and AttemptPanel", () => {
-  it("shows the activity prompt and the graded result in the same window style", () => {
+  it("shows the activity prompt and the graded result", () => {
     const activity = renderToStaticMarkup(
       <ActivityPanel
         activity={{
@@ -213,30 +216,31 @@ describe("ActivityPanel and AttemptPanel", () => {
       />,
     );
 
-    expect(activity).toContain("CODING ACTIVITY");
+    expect(activity).toContain("coding activity");
     expect(activity).toContain("Return the reversed input.");
-    expect(attempt).toContain("GRADED RESULT");
+    expect(attempt).toContain("graded result");
     expect(attempt).toContain("Passed");
     expect(attempt).toContain("40 XP");
   });
 });
 
 describe("CodelabEditor", () => {
-  it("renders the Codelab window with every language and the code field", () => {
+  it("renders the Codelab with every language and the code field", () => {
     const markup = renderToStaticMarkup(
       <CodelabEditor apiUrl="http://localhost:3001" />,
     );
 
-    expect(markup).toContain("CODELAB.EXE");
-    expect(markup).toContain("Codelab");
+    expect(markup).toMatch(/<h1[^>]*>codelab<\/h1>/);
     expect(markup).toContain("Python");
     expect(markup).toContain("JavaScript");
     expect(markup).toContain("C++");
     expect(markup).toContain("Java");
-    expect(markup).toContain("Standard input (optional — for programs that read input)");
+    expect(markup).toContain(
+      "Standard input (optional — for programs that read input)",
+    );
     expect(markup).toContain('aria-label="Code"');
-    expect(markup).toContain("RUN");
-    expect(markup).toContain("RESET");
+    expect(markup).toContain("run");
+    expect(markup).toContain("reset");
   });
 
   it("opens on the language the learner asked for", () => {
