@@ -42,7 +42,7 @@ describe("AccomplishmentSummary stat tiles", () => {
     const html = renderToStaticMarkup(
       <AccomplishmentSummary summary={summary} />,
     );
-    expect(html).toContain("CTF challenges solved: 2");
+    expect(html).toContain("ctf challenges solved: 2");
   });
 
   it("renders an accessible empty state when nothing is completed", () => {

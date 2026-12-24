@@ -55,7 +55,7 @@ export function AccomplishmentSummary({
         />
       </div>
       <p className="text-sm text-(--neo-muted)">
-        CTF challenges solved: {ctfsSolved}
+        ctf challenges solved: {ctfsSolved}
       </p>
       {novelsCompleted + sideQuestsCompleted + ctfsSolved === 0 && (
         <p className="text-sm text-(--neo-muted)">
