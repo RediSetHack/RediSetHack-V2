@@ -72,6 +72,18 @@ describe("profile page", () => {
     ]);
   });
 
+  it("links learners to the contributor application", async () => {
+    const markup = renderToStaticMarkup(await ProfilePage());
+
+    expect(markup).toMatch(/<a [^>]*href="\/contribute"[^>]*>apply to contribute<\/a>/);
+  });
+
+  it.each(["contributor", "admin"])("does not prompt a %s to apply", async (role) => {
+    mockCurrentUser.mockResolvedValue({ publicMetadata: { role } });
+
+    expect(renderToStaticMarkup(await ProfilePage())).not.toContain("apply to contribute");
+  });
+
   it("hands the view the account details and the Badge descriptions", async () => {
     const markup = renderToStaticMarkup(await ProfilePage());
 

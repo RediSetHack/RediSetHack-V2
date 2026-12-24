@@ -4,8 +4,8 @@ import { ApiError, getBadgeDefinitions, getSharedProfile, type SharedProfile } f
 import { Decorations } from "@/components/y2k";
 
 // Public: lives outside the (app) group, so it does not require sign-in and
-// renders without the signed-in App Shell (no Player chip, Event banner or
-// Taskbar) — just the wordmark, the public summary and the desktop backdrop.
+// renders without the signed-in App Shell, showing only the wordmark,
+// the public summary and the desktop backdrop.
 export default async function SharedProfilePage({ params }: Readonly<{ params: Promise<{ shareId: string }> }>) {
   const { shareId } = await params;
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";

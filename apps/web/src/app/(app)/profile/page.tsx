@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { ProfileView, type AccountDetails } from "@/components/profile-view";
 import {
@@ -43,6 +44,7 @@ export default async function ProfilePage() {
   }
 
   const user = userResult.status === "fulfilled" ? userResult.value : null;
+  const role = user?.publicMetadata?.role;
   const displayName = user
     ? (user.fullName ?? [user.firstName, user.lastName].filter(Boolean).join(" "))
     : "";
@@ -56,6 +58,14 @@ export default async function ProfilePage() {
 
   return (
     <div className="flex-1 mx-auto w-full max-w-5xl p-6 sm:p-10">
+      {user && role !== "contributor" && role !== "admin" && (
+        <Link
+          href="/contribute"
+          className="mb-4 inline-block font-body text-sm font-bold underline underline-offset-4"
+        >
+          apply to contribute
+        </Link>
+      )}
       <ProfileView
         profile={profile}
         profileError={profileError}
