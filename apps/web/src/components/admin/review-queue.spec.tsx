@@ -55,6 +55,7 @@ describe("ReviewQueueView", () => {
       { draftId: 7, status: "published", publishedId: 12, publishedStageId: 12 },
       { draftId: 8, status: "failed", reason: "Zone closed" },
     ]} />);
+    expect(html.replace(/<[^>]+>/g, "")).toContain("Draft #8 — Failed — Zone closed");
     for (const text of ["Draft #7", "Published", "Stage #12", "Draft #8", "Failed", "Zone closed"]) expect(html).toContain(text);
   });
   it("offers selection and a shared approval note", () => {
@@ -121,9 +122,10 @@ describe("contributor lesson rendering", () => {
 
 it("shows the proposed rewards and answer key with the Stage", () => {
   const quest = {
-    title: "Loop quiz", description: "Choose one", timeLimitSeconds: 90, passingScore: 70, xpReward: 125,
+    title: "Intro to SQL", description: "Choose one", timeLimitSeconds: 90, passingScore: 70, xpReward: 125,
     questions: [{ id: "q", prompt: "Repeat?", options: [{ id: "a", text: "for" }, { id: "b", text: "if" }], correctOptionId: "a" }],
   };
   const html = renderToStaticMarkup(<ReviewDraft draft={{ ...row, kind: "stage", zoneId: 10, lessonContent: [], xpReward: 55, quests: [quest] }} />);
-  for (const value of ["55 XP", "Loop quiz", "125 XP", "90s", "70%", "Choose one", "Repeat?", "✔ for", "○ if"]) expect(html).toContain(value);
+  expect(html).toMatch(/<h3 class="[^"]*normal-case[^"]*">quest 1 · Intro to SQL · 125 XP/);
+  for (const value of ["55 XP", "Intro to SQL", "125 XP", "90s", "70%", "Choose one", "Repeat?", "✔ for", "○ if"]) expect(html).toContain(value);
 });

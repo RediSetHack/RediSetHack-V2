@@ -43,7 +43,7 @@ export function ReviewQueueView({
           <ul aria-label="Approval results" className="space-y-2 pb-4">
             {results.map((result) => (
               <li key={result.draftId} className="flex flex-wrap items-center gap-2 wrap-anywhere">
-                <Tag>Draft #{result.draftId}</Tag>
+                <Tag>Draft #{result.draftId}</Tag>{" — "}
                 {result.status === "failed"
                   ? `Failed — ${result.reason}`
                   : `Published — ${result.publishedStageId === null ? "Content" : "Stage"} #${result.publishedId}`}

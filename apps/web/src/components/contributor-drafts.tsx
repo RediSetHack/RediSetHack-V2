@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { ContributorDraftKind } from "@repo/contracts";
 import { LessonBuilder, validateLessonBlocks } from "@/components/admin/lesson-builder";
 import { QuestionBuilder } from "@/components/admin/question-builder";
@@ -27,7 +27,7 @@ import {
   type DraftForm,
 } from "@/lib/contributor-draft-form";
 import { newQuestion } from "@/lib/admin-helpers";
-import { draftStatusChip } from "@/lib/draft-status";
+import { draftStatusLabel } from "@/lib/draft-status";
 import { Button, Card, Input, RadioCard, Select, Tag, Textarea, Alert } from "@/components/neo";
 
 type ProposedQuest = DraftForm["quests"][number];
@@ -263,10 +263,19 @@ export function ContributorDrafts({ apiUrl, initial }: Readonly<{ apiUrl: string
   }, [form.kind, catalog, regionId]);
   const parentLabel = (draft: ContributorDraftItem) => labelParent(draft, catalog);
 
-  const open = (draft: ContributorDraftItem | null, kind: ContributorDraftKind = form.kind) => {
+  const unsaved = useRef<Partial<Record<ContributorDraftKind, DraftForm>>>({});
+  const switchKind = (kind: ContributorDraftKind) => {
+    unsaved.current[form.kind] = form;
+    setForm(unsaved.current[kind] ?? blankForm(kind));
+    setErrors([]);
+    setNotice(null);
+  };
+
+  const open = (draft: ContributorDraftItem | null) => {
+    unsaved.current = {};
     setRegionId("");
     setSelectedId(draft?.id ?? null);
-    setForm(draft ? formFromDraft(draft) : blankForm(kind));
+    setForm(draft ? formFromDraft(draft) : blankForm(form.kind));
     setErrors([]);
     setNotice(null);
   };
@@ -279,6 +288,7 @@ export function ContributorDrafts({ apiUrl, initial }: Readonly<{ apiUrl: string
       setDrafts((all) =>
         all.some((d) => d.id === saved.id) ? all.map((d) => (d.id === saved.id ? saved : d)) : [...all, saved],
       );
+      unsaved.current = {};
       setSelectedId(saved.id);
       setForm(formFromDraft(saved));
       setNotice(done.replace("{revision}", String(saved.revision)));
@@ -342,7 +352,7 @@ export function ContributorDrafts({ apiUrl, initial }: Readonly<{ apiUrl: string
                     {kindInfo(draft.kind).label} · Rev {draft.revision} · {parentLabel(draft)}
                   </p>
                 </div>
-                <Tag>{draftStatusChip(draft.status).label}</Tag>
+                <Tag>{draftStatusLabel(draft.status)}</Tag>
                 <Button variant="ghost" onClick={() => open(draft)}>
                   open draft
                 </Button>
@@ -374,7 +384,7 @@ export function ContributorDrafts({ apiUrl, initial }: Readonly<{ apiUrl: string
                   key={entry.kind}
                   name="draft-kind"
                   checked={form.kind === entry.kind}
-                  onChange={() => open(null, entry.kind)}
+                  onChange={() => switchKind(entry.kind)}
                   label={
                     <span>
                       <strong className="block">{entry.label}</strong>

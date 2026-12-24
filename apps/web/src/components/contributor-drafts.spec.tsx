@@ -143,3 +143,26 @@ it("limits Stage drafts to the chosen Region and clears the Zone when switching 
     vi.unstubAllGlobals();
   }
 });
+
+it("restores unsaved Stage edits after navigating through other draft kinds", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    act(() => root.render(<ContributorDrafts apiUrl="http://api.test" initial={[]} />));
+    const title = () => container.querySelector<HTMLInputElement>("#draft-title")!;
+    const stage = container.querySelector<HTMLInputElement>('input[name="draft-kind"]:checked')!;
+    const other = container.querySelector<HTMLInputElement>('input[name="draft-kind"]:not(:checked)')!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(title(), "SQL Basics");
+      title().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => other.click());
+    expect(title().value).toBe("");
+    act(() => stage.click());
+    expect(title().value).toBe("SQL Basics");
+  } finally {
+    act(() => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});

@@ -60,7 +60,7 @@ export function ReviewDraft({ draft }: Readonly<{ draft: ReviewQueueItem }>) {
           <ReviewLesson blocks={draft.lessonContent} />
           {draft.quests.map((quest, index) => (
             <section key={index} className="space-y-2">
-              <h3 className="font-bold">
+              <h3 className="font-bold normal-case">
                 quest {index + 1} · {quest.title} · {quest.xpReward} XP
               </h3>
               <ReviewQuest draft={quest} />

@@ -1,25 +1,22 @@
 import type { ContributorDraftItem } from "@/lib/api-client";
 
-/** The chip a draft status maps to; the label keeps the state in text. */
-export type DraftChipStatus = "normal" | "unlocked" | "not-passed" | "completed";
-
 /**
- * The submission status chip of a Contributor Draft. `submitted` means the
+ * The submission status label of a Contributor Draft. `submitted` means the
  * revision is with the reviewers, `revision-needed` means it came back.
  */
-export function draftStatusChip(
+export function draftStatusLabel(
   status: ContributorDraftItem["status"],
-): { chip: DraftChipStatus; label: string } {
+): string {
   switch (status) {
     case "approved":
-      return { chip: "completed", label: "Approved" };
+      return "Approved";
     case "submitted":
-      return { chip: "unlocked", label: "Submitted" };
+      return "Submitted";
     case "revision-needed":
-      return { chip: "not-passed", label: "Revision needed" };
+      return "Revision needed";
     case "rejected":
-      return { chip: "not-passed", label: "Rejected" };
+      return "Rejected";
     default:
-      return { chip: "normal", label: "Draft" };
+      return "Draft";
   }
 }
