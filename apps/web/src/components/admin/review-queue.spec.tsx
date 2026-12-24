@@ -82,7 +82,7 @@ describe("ReviewQueueView", () => {
 describe("ReviewDecisionForm", () => {
   it("offers approve, request revision and reject with a required note", () => {
     const html = renderToStaticMarkup(<ReviewDecisionForm busy={false} onDecide={vi.fn()} onNoteMissing={vi.fn()} />);
-    for (const text of ["Reviewer note (required)", "APPROVE", "REQUEST REVISION", "REJECT"]) expect(html).toContain(text);
+    for (const text of ["Reviewer note (required)", "approve", "request revision", "reject"]) expect(html).toContain(text);
   });
 });
 

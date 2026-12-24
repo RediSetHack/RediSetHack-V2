@@ -7,29 +7,36 @@ import { ReviewLesson } from "./review-lesson";
 function Row({ label, children }: Readonly<{ label: string; children: React.ReactNode }>) {
   return (
     <div>
-      <dt className="font-pixel text-[9px] text-muted-foreground">{label}</dt>
-      <dd className="font-body text-sm whitespace-pre-wrap">{children}</dd>
+      <dt className="font-semibold text-sm text-(--neo-muted)">{label}</dt>
+      <dd className="text-sm whitespace-pre-wrap">{children}</dd>
     </div>
   );
 }
 
-function ReviewQuest({ draft }: Readonly<{ draft: Extract<ReviewQueueItem, { kind: "stage" }>["quests"][number] | Extract<ReviewQueueItem, { kind: "quest" }> }>) {
+function ReviewQuest({
+  draft,
+}: Readonly<{
+  draft: Extract<ReviewQueueItem, { kind: "stage" }>["quests"][number] | Extract<ReviewQueueItem, { kind: "quest" }>;
+}>) {
   return (
     <div className="space-y-3">
       <dl className="grid gap-2 sm:grid-cols-3">
-        <Row label="TIME LIMIT">{draft.timeLimitSeconds}s</Row>
-        <Row label="PASSING SCORE">{draft.passingScore}%</Row>
-        <Row label="DESCRIPTION">{draft.description || "—"}</Row>
+        <Row label="Time limit">{draft.timeLimitSeconds}s</Row>
+        <Row label="Passing score">{draft.passingScore}%</Row>
+        <Row label="Description">{draft.description || "—"}</Row>
       </dl>
       <ol className="space-y-3">
         {draft.questions.map((question, index) => (
-          <li key={question.id} className="border-2 border-border bg-window-body p-3">
-            <p className="font-body text-sm font-bold">
+          <li
+            key={question.id}
+            className="rounded-(--neo-radius-md) border-2 border-(--neo-ink) bg-(--neo-surface) p-3"
+          >
+            <p className="text-sm font-bold">
               {index + 1}. {question.prompt}
             </p>
             <ul className="mt-2 space-y-1">
               {question.options.map((option) => (
-                <li key={option.id} className="font-body text-sm">
+                <li key={option.id} className="text-sm">
                   {option.id === question.correctOptionId ? "✔ " : "○ "}
                   {option.text}
                   {option.id === question.correctOptionId ? <span className="sr-only"> (correct)</span> : null}
@@ -53,7 +60,9 @@ export function ReviewDraft({ draft }: Readonly<{ draft: ReviewQueueItem }>) {
           <ReviewLesson blocks={draft.lessonContent} />
           {draft.quests.map((quest, index) => (
             <section key={index} className="space-y-2">
-              <h3 className="font-bold">Quest {index + 1} · {quest.title} · {quest.xpReward} XP</h3>
+              <h3 className="font-bold">
+                quest {index + 1} · {quest.title} · {quest.xpReward} XP
+              </h3>
               <ReviewQuest draft={quest} />
             </section>
           ))}
@@ -62,7 +71,7 @@ export function ReviewDraft({ draft }: Readonly<{ draft: ReviewQueueItem }>) {
     case "zone":
       return (
         <dl className="space-y-2">
-          <Row label="DESCRIPTION">{draft.description || "—"}</Row>
+          <Row label="Description">{draft.description || "—"}</Row>
         </dl>
       );
     case "quest":
@@ -71,14 +80,18 @@ export function ReviewDraft({ draft }: Readonly<{ draft: ReviewQueueItem }>) {
       return (
         <dl className="space-y-2">
           <div className="grid gap-2 sm:grid-cols-2">
-            <Row label="CATEGORY">{draft.category}</Row>
-            <Row label="DIFFICULTY">{draft.difficulty}</Row>
+            <Row label="Category">{draft.category}</Row>
+            <Row label="Difficulty">{draft.difficulty}</Row>
           </div>
-          <Row label="BRIEF">{draft.brief}</Row>
-          <Row label={`ARTIFACT · ${draft.artifactName}`}>
-            <pre className="max-h-80 overflow-auto border-2 border-border bg-window-body p-2 font-mono text-xs">{draft.artifact}</pre>
+          <Row label="Brief">{draft.brief}</Row>
+          <Row label={`Artifact · ${draft.artifactName}`}>
+            <pre className="max-h-80 overflow-auto rounded-(--neo-radius-md) border-2 border-(--neo-ink) bg-(--neo-surface) p-2 font-mono text-xs">
+              {draft.artifact}
+            </pre>
           </Row>
-          <p className="font-body text-xs text-muted-foreground">The flag is stored hashed and is not shown. Solve the artifact to check it.</p>
+          <p className="text-xs text-(--neo-muted)">
+            The flag is stored hashed and is not shown. Solve the artifact to check it.
+          </p>
         </dl>
       );
   }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import type { ContributorDraftKind } from "@repo/contracts";
 import { LessonBuilder, validateLessonBlocks } from "@/components/admin/lesson-builder";
 import { QuestionBuilder } from "@/components/admin/question-builder";
@@ -28,124 +28,216 @@ import {
 } from "@/lib/contributor-draft-form";
 import { newQuestion } from "@/lib/admin-helpers";
 import { draftStatusChip } from "@/lib/draft-status";
-import { FieldLabel, StatusChip, Window, Y2kButton, Y2kInput, Y2kSelect, Y2kTextarea } from "@/components/y2k";
-import { FeedbackState } from "@/components/y2k-dialog";
-
-function Field({ id, label, children }: Readonly<{ id: string; label: string; children: ReactNode }>) {
-  return (
-    <div>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      {children}
-    </div>
-  );
-}
+import { Button, Card, Input, RadioCard, Select, Tag, Textarea, Alert } from "@/components/neo";
 
 type ProposedQuest = DraftForm["quests"][number];
 
-export function StageQuests({ quests, onChange }: Readonly<{ quests: ProposedQuest[]; onChange: (quests: ProposedQuest[]) => void }>) {
+export function StageQuests({
+  quests,
+  onChange,
+}: Readonly<{ quests: ProposedQuest[]; onChange: (quests: ProposedQuest[]) => void }>) {
   return (
     <div className="space-y-4">
       {quests.map((quest, index) => {
         const id = `draft-quest-${index}`;
-        const patch = (fields: Partial<ProposedQuest>) => onChange(quests.map((item, i) => i === index ? { ...item, ...fields } : item));
+        const patch = (fields: Partial<ProposedQuest>) =>
+          onChange(quests.map((item, i) => (i === index ? { ...item, ...fields } : item)));
         return (
-          <fieldset key={id} className="space-y-3 border-2 border-border p-3">
-            <legend className="font-pixel text-xs">Quest {index + 1}</legend>
-            <Field id={id} label="Quest title">
-              <Y2kInput id={id} value={quest.title} onChange={(e) => patch({ title: e.target.value })} />
-            </Field>
-            <Field id={id + "-description"} label="Description (optional)">
-              <Y2kTextarea id={id + "-description"} value={quest.description} onChange={(e) => patch({ description: e.target.value })} />
-            </Field>
+          <fieldset key={id} className="min-w-0 space-y-3 rounded-(--neo-radius-md) border-2 border-(--neo-ink) p-3">
+            <legend className="font-bold text-base">quest {index + 1}</legend>
+            <Input label="Quest title" id={id} value={quest.title} onChange={(e) => patch({ title: e.target.value })} />
+
+            <Textarea
+              label="Description (optional)"
+              id={id + "-description"}
+              value={quest.description}
+              onChange={(e) => patch({ description: e.target.value })}
+            />
             <div className="grid gap-3 sm:grid-cols-3">
-              {([
-                ["timeLimitSeconds", "Time limit (seconds)", 1, undefined],
-                ["passingScore", "Passing score (%)", 0, 100],
-                ["xpReward", "Quest XP", 0, 200],
-              ] as const).map(([field, label, min, max]) => (
-                <Field key={field} id={id + field} label={label}>
-                  <Y2kInput id={id + field} type="number" min={min} max={max} value={quest[field]} onChange={(e) => patch({ [field]: Number(e.target.value) })} />
-                </Field>
+              {(
+                [
+                  ["timeLimitSeconds", "Time limit (seconds)", 1, undefined],
+                  ["passingScore", "Passing score (%)", 0, 100],
+                  ["xpReward", "Quest XP", 0, 200],
+                ] as const
+              ).map(([field, label, min, max]) => (
+                <Input
+                  key={field}
+                  label={label}
+                  id={id + field}
+                  type="number"
+                  min={min}
+                  max={max}
+                  value={quest[field]}
+                  onChange={(e) => patch({ [field]: Number(e.target.value) })}
+                />
               ))}
             </div>
             <QuestionBuilder questions={quest.questions} onChange={(questions) => patch({ questions })} />
-            <Y2kButton type="button" variant="danger" onClick={() => onChange(quests.filter((_, i) => i !== index))}>REMOVE QUEST</Y2kButton>
+            <Button type="button" variant="danger" onClick={() => onChange(quests.filter((_, i) => i !== index))}>
+              remove quest
+            </Button>
           </fieldset>
         );
       })}
-      <Y2kButton type="button" variant="secondary" onClick={() => onChange([...quests, {
-        title: "", description: "", timeLimitSeconds: 60, passingScore: 70, xpReward: 0, questions: [newQuestion()],
-      }])}>ADD QUEST</Y2kButton>
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={() =>
+          onChange([
+            ...quests,
+            {
+              title: "",
+              description: "",
+              timeLimitSeconds: 60,
+              passingScore: 70,
+              xpReward: 0,
+              questions: [newQuestion()],
+            },
+          ])
+        }
+      >
+        add quest
+      </Button>
     </div>
   );
 }
 
 /** The kind-specific part of the editor. */
-function KindFields({ form, set, locked, isNew }: Readonly<{ form: DraftForm; set: (patch: Partial<DraftForm>) => void; locked: boolean; isNew: boolean }>) {
-  const lessonErrors = useMemo(() => (form.kind === "stage" ? validateLessonBlocks(form.lesson) : {}), [form.kind, form.lesson]);
+function KindFields({
+  form,
+  set,
+  locked,
+  isNew,
+}: Readonly<{ form: DraftForm; set: (patch: Partial<DraftForm>) => void; locked: boolean; isNew: boolean }>) {
+  const lessonErrors = useMemo(
+    () => (form.kind === "stage" ? validateLessonBlocks(form.lesson) : {}),
+    [form.kind, form.lesson],
+  );
   switch (form.kind) {
     case "stage":
       return (
-        <fieldset disabled={locked} className="space-y-2">
-          <legend className="font-pixel text-[10px]">LESSON</legend>
-          <p className="font-body text-xs font-bold text-muted-foreground">Add text, code, image and exercise blocks. Use PREVIEW LESSON to see it as learners will.</p>
+        <fieldset disabled={locked} className="min-w-0 space-y-2">
+          <legend className="font-semibold text-sm">lesson</legend>
+          <p className="text-sm text-(--neo-muted)">
+            Add text, code, images and exercises. Preview the lesson to see what learners will see.
+          </p>
           <LessonBuilder blocks={form.lesson} onChange={(lesson) => set({ lesson })} errors={lessonErrors} />
-          <Field id="stage-xp" label="Proposed Stage XP">
-            <Y2kInput id="stage-xp" type="number" min={0} max={100} value={form.xpReward} onChange={(e) => set({ xpReward: Number(e.target.value) })} />
-          </Field>
+          <Input
+            label="Proposed Stage XP"
+            id="stage-xp"
+            type="number"
+            min={0}
+            max={100}
+            value={form.xpReward}
+            onChange={(e) => set({ xpReward: Number(e.target.value) })}
+          />
           <StageQuests quests={form.quests} onChange={(quests) => set({ quests })} />
         </fieldset>
       );
     case "zone":
       return (
-        <Field id="draft-description" label="Description">
-          <Y2kTextarea id="draft-description" value={form.description} onChange={(e) => set({ description: e.target.value })} disabled={locked} rows={3} maxLength={2000} />
-        </Field>
+        <Textarea
+          label="Description"
+          id="draft-description"
+          value={form.description}
+          onChange={(e) => set({ description: e.target.value })}
+          disabled={locked}
+          rows={3}
+          maxLength={2000}
+        />
       );
     case "quest":
       return (
-        <fieldset disabled={locked} className="space-y-3">
-          <Field id="draft-description" label="Description">
-            <Y2kTextarea id="draft-description" value={form.description} onChange={(e) => set({ description: e.target.value })} rows={2} maxLength={2000} />
-          </Field>
+        <fieldset disabled={locked} className="min-w-0 space-y-3">
+          <Textarea
+            label="Description"
+            id="draft-description"
+            value={form.description}
+            onChange={(e) => set({ description: e.target.value })}
+            rows={2}
+            maxLength={2000}
+          />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field id="draft-time-limit" label="Time limit (seconds)">
-              <Y2kInput id="draft-time-limit" type="number" min={10} max={3600} value={form.timeLimitSeconds} onChange={(e) => set({ timeLimitSeconds: Number(e.target.value) })} />
-            </Field>
-            <Field id="draft-passing-score" label="Passing score (%)">
-              <Y2kInput id="draft-passing-score" type="number" min={0} max={100} value={form.passingScore} onChange={(e) => set({ passingScore: Number(e.target.value) })} />
-            </Field>
+            <Input
+              label="Time limit (seconds)"
+              id="draft-time-limit"
+              type="number"
+              min={10}
+              max={3600}
+              value={form.timeLimitSeconds}
+              onChange={(e) => set({ timeLimitSeconds: Number(e.target.value) })}
+            />
+            <Input
+              label="Passing score (%)"
+              id="draft-passing-score"
+              type="number"
+              min={0}
+              max={100}
+              value={form.passingScore}
+              onChange={(e) => set({ passingScore: Number(e.target.value) })}
+            />
           </div>
           <QuestionBuilder questions={form.questions} onChange={(questions) => set({ questions })} />
         </fieldset>
       );
     case "ctf":
       return (
-        <fieldset disabled={locked} className="space-y-3">
+        <fieldset disabled={locked} className="min-w-0 space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field id="draft-category" label="Category">
-              <Y2kInput id="draft-category" value={form.category} onChange={(e) => set({ category: e.target.value })} placeholder="web, crypto, forensics…" maxLength={40} />
-            </Field>
-            <Field id="draft-difficulty" label="Difficulty">
-              <Y2kSelect id="draft-difficulty" value={form.difficulty} onChange={(e) => set({ difficulty: e.target.value as CtfDifficulty })}>
-                <option value="beginner">Beginner</option>
-                <option value="intermediate">Intermediate</option>
-                <option value="advanced">Advanced</option>
-              </Y2kSelect>
-            </Field>
+            <Input
+              label="Category"
+              id="draft-category"
+              value={form.category}
+              onChange={(e) => set({ category: e.target.value })}
+              placeholder="web, crypto, forensics…"
+              maxLength={40}
+            />
+            <Select
+              label="Difficulty"
+              id="draft-difficulty"
+              value={form.difficulty}
+              onChange={(e) => set({ difficulty: e.target.value as CtfDifficulty })}
+            >
+              <option value="beginner">Beginner</option>
+              <option value="intermediate">Intermediate</option>
+              <option value="advanced">Advanced</option>
+            </Select>
           </div>
-          <Field id="draft-brief" label="Brief (what the player is told)">
-            <Y2kTextarea id="draft-brief" value={form.brief} onChange={(e) => set({ brief: e.target.value })} rows={4} maxLength={4000} />
-          </Field>
-          <Field id="draft-artifact-name" label="Artifact file name">
-            <Y2kInput id="draft-artifact-name" value={form.artifactName} onChange={(e) => set({ artifactName: e.target.value })} placeholder="page.html" maxLength={120} />
-          </Field>
-          <Field id="draft-artifact" label="Artifact content (where the flag is hidden)">
-            <Y2kTextarea id="draft-artifact" value={form.artifact} onChange={(e) => set({ artifact: e.target.value })} rows={6} className="font-mono text-xs" />
-          </Field>
-          <Field id="draft-flag" label={isNew ? "Flag" : "Flag (leave blank to keep the saved one)"}>
-            <Y2kInput id="draft-flag" type="password" autoComplete="off" value={form.flag} onChange={(e) => set({ flag: e.target.value })} placeholder="FLAG{...}" maxLength={200} />
-          </Field>
+          <Textarea
+            label="Brief (what the player is told)"
+            id="draft-brief"
+            value={form.brief}
+            onChange={(e) => set({ brief: e.target.value })}
+            rows={4}
+            maxLength={4000}
+          />
+          <Input
+            label="Artifact file name"
+            id="draft-artifact-name"
+            value={form.artifactName}
+            onChange={(e) => set({ artifactName: e.target.value })}
+            placeholder="page.html"
+            maxLength={120}
+          />
+          <Textarea
+            label="Artifact content (where the flag is hidden)"
+            id="draft-artifact"
+            value={form.artifact}
+            onChange={(e) => set({ artifact: e.target.value })}
+            rows={6}
+            className="font-mono text-xs"
+          />
+          <Input
+            label={isNew ? "Flag" : "Flag (leave blank to keep the saved one)"}
+            id="draft-flag"
+            type="password"
+            autoComplete="off"
+            value={form.flag}
+            onChange={(e) => set({ flag: e.target.value })}
+            placeholder="FLAG{...}"
+            maxLength={200}
+          />
         </fieldset>
       );
   }
@@ -184,7 +276,9 @@ export function ContributorDrafts({ apiUrl, initial }: Readonly<{ apiUrl: string
     setNotice(null);
     try {
       const saved = await action((await getToken()) ?? "");
-      setDrafts((all) => (all.some((d) => d.id === saved.id) ? all.map((d) => (d.id === saved.id ? saved : d)) : [...all, saved]));
+      setDrafts((all) =>
+        all.some((d) => d.id === saved.id) ? all.map((d) => (d.id === saved.id ? saved : d)) : [...all, saved],
+      );
       setSelectedId(saved.id);
       setForm(formFromDraft(saved));
       setNotice(done.replace("{revision}", String(saved.revision)));
@@ -200,7 +294,10 @@ export function ContributorDrafts({ apiUrl, initial }: Readonly<{ apiUrl: string
       return;
     }
     void run(
-      (token) => (selected ? updateContributorDraft(apiUrl, token, selected.id, toUpdateInput(form, selected.revision)) : createContributorDraft(apiUrl, token, toCreateInput(form))),
+      (token) =>
+        selected
+          ? updateContributorDraft(apiUrl, token, selected.id, toUpdateInput(form, selected.revision))
+          : createContributorDraft(apiUrl, token, toCreateInput(form)),
       "Saved as revision {revision}.",
     );
   };
@@ -214,49 +311,50 @@ export function ContributorDrafts({ apiUrl, initial }: Readonly<{ apiUrl: string
         return setErrors(["Save your changes before submitting this revision."]);
       }
     }
-    void run((token) => submitContributorDraft(apiUrl, token, selected.id, selected.revision), "Revision {revision} submitted for review.");
+    void run(
+      (token) => submitContributorDraft(apiUrl, token, selected.id, selected.revision),
+      "Revision {revision} submitted for review.",
+    );
   };
 
   const info = kindInfo(form.kind);
 
   return (
     <div className="space-y-4">
-      <FeedbackState
-        empty={drafts.length === 0}
-        emptyTitle="DRAFTS"
-        emptyMessage="No drafts yet. Propose a Zone, Stage, Quest or CTF challenge below."
-      >
-        <Window
-          title="DRAFTS"
-          actions={
-            <Y2kButton variant="secondary" onClick={() => open(null)}>
-              NEW DRAFT
-            </Y2kButton>
-          }
-        >
-          <ul className="space-y-4">
-            {drafts.map((draft) => {
-              const status = draftStatusChip(draft.status);
-              return (
-                <li key={draft.id}>
-                  <Window title={draft.title} actions={<StatusChip status={status.chip} label={status.label} />}>
-                    <p className="font-body text-xs font-bold text-muted-foreground">
-                      {kindInfo(draft.kind).label} · Rev {draft.revision} · {parentLabel(draft)}
-                    </p>
-                    <div className="mt-3 flex justify-end">
-                      <Y2kButton variant="secondary" onClick={() => open(draft)}>
-                        OPEN DRAFT
-                      </Y2kButton>
-                    </div>
-                  </Window>
-                </li>
-              );
-            })}
+      <Card className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-extrabold">your drafts</h2>
+          {drafts.length > 0 && (
+            <Button variant="ghost" onClick={() => open(null)}>
+              new draft
+            </Button>
+          )}
+        </div>
+        {drafts.length === 0 ? (
+          <p>No drafts yet. Propose a Zone, Stage, Quest or CTF challenge below.</p>
+        ) : (
+          <ul className="divide-y-2 divide-(--neo-ink)">
+            {drafts.map((draft) => (
+              <li key={draft.id} className="flex flex-wrap items-center gap-3 py-3">
+                <div className="min-w-0 flex-1 basis-48 wrap-anywhere">
+                  <p className="font-bold">{draft.title}</p>
+                  <p className="text-sm text-(--neo-muted)">
+                    {kindInfo(draft.kind).label} · Rev {draft.revision} · {parentLabel(draft)}
+                  </p>
+                </div>
+                <Tag>{draftStatusChip(draft.status).label}</Tag>
+                <Button variant="ghost" onClick={() => open(draft)}>
+                  open draft
+                </Button>
+              </li>
+            ))}
           </ul>
-        </Window>
-      </FeedbackState>
-
-      <Window title={selected ? `EDIT ${info.label.toUpperCase()} DRAFT #${selected.id}` : "NEW DRAFT"}>
+        )}
+      </Card>
+      <Card className="space-y-4">
+        <h2 className="text-xl font-extrabold">
+          {selected ? `edit ${info.label.toLowerCase()} draft #${selected.id}` : "new draft"}
+        </h2>
         <form
           className="space-y-3"
           onSubmit={(e) => {
@@ -265,82 +363,116 @@ export function ContributorDrafts({ apiUrl, initial }: Readonly<{ apiUrl: string
           }}
         >
           {selected === null ? (
-            <div role="radiogroup" aria-label="What do you want to propose?" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div
+              role="radiogroup"
+              aria-label="What do you want to propose?"
+              className="grid gap-3 min-[480px]:grid-cols-2 md:grid-cols-4"
+            >
               {DRAFT_KINDS.map((entry) => (
-                <button
+                <RadioCard
+                  className="justify-start [&_input]:shrink-0"
                   key={entry.kind}
-                  type="button"
-                  role="radio"
-                  aria-checked={form.kind === entry.kind}
-                  onClick={() => open(null, entry.kind)}
-                  className={`border-2 border-border p-2 text-left ${form.kind === entry.kind ? "bg-accent shadow-[2px_2px_0_var(--border)]" : "bg-window-body hover:brightness-95"}`}
-                >
-                  <span className="block font-pixel text-[10px]">{entry.label.toUpperCase()}</span>
-                  <span className="block font-body text-xs">{entry.blurb}</span>
-                </button>
+                  name="draft-kind"
+                  checked={form.kind === entry.kind}
+                  onChange={() => open(null, entry.kind)}
+                  label={
+                    <span>
+                      <strong className="block">{entry.label}</strong>
+                      <span className="block text-sm font-normal">{entry.blurb}</span>
+                    </span>
+                  }
+                />
               ))}
             </div>
           ) : null}
-          {locked && <p className="font-body text-sm font-bold text-muted-foreground">This revision was submitted for review and can no longer be changed.</p>}
+          {locked && (
+            <p className="text-sm font-bold text-(--neo-muted)">
+              This revision was submitted for review and can no longer be changed.
+            </p>
+          )}
           {selected?.status === "revision-needed" && (
-            <p className="font-body text-sm font-bold text-muted-foreground">A reviewer requested changes. Save an updated revision and submit it for review again.</p>
+            <p className="text-sm font-bold text-(--neo-muted)">
+              A reviewer requested changes. Save an updated revision and submit it for review again.
+            </p>
           )}
           {!selected && form.kind === "stage" && (
-            <Field id="draft-region" label="Region on the map">
-              <Y2kSelect
-                id="draft-region"
-                value={regionId}
-                disabled={catalog.loading || catalog.error}
-                onChange={(event) => {
-                  setRegionId(event.target.value);
-                  set({ parentId: null });
-                }}
-              >
-                <option value="">{catalog.loading ? "Loading the map…" : catalog.error ? "Could not load the map" : "Choose a region…"}</option>
-                {catalog.regions.map((region) => (
-                  <option key={region.id} value={region.id}>{region.name}</option>
-                ))}
-              </Y2kSelect>
-            </Field>
+            <Select
+              label="Region on the map"
+              id="draft-region"
+              value={regionId}
+              disabled={catalog.loading || catalog.error}
+              onChange={(event) => {
+                setRegionId(event.target.value);
+                set({ parentId: null });
+              }}
+            >
+              <option value="">
+                {catalog.loading ? "Loading the map…" : catalog.error ? "Could not load the map" : "Choose a region…"}
+              </option>
+              {catalog.regions.map((region) => (
+                <option key={region.id} value={region.id}>
+                  {region.name}
+                </option>
+              ))}
+            </Select>
           )}
-          <Field id="draft-parent" label={`${info.parent === "region" ? "Region" : info.parent === "zone" ? "Zone" : "Stage"} on the map`}>
-            {selected ? (
-              <p id="draft-parent" className="font-body text-sm">{parentLabel(selected)}</p>
-            ) : (
-              <Y2kSelect id="draft-parent" value={form.parentId ?? ""} onChange={(e) => set({ parentId: e.target.value ? Number(e.target.value) : null })} disabled={catalog.loading || (form.kind === "stage" && !regionId)}>
-                <option value="">{catalog.loading ? "Loading the map…" : catalog.error ? "Could not load the map" : `Choose a ${info.parent}…`}</option>
-                {parents.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
-                ))}
-              </Y2kSelect>
-            )}
-          </Field>
-          <Field id="draft-title" label={form.kind === "zone" ? "Zone name" : "Title"}>
-            <Y2kInput id="draft-title" value={form.title} onChange={(e) => set({ title: e.target.value })} disabled={locked} maxLength={120} />
-          </Field>
+          {selected ? (
+            <p className="text-sm">
+              <strong>On the map</strong> · {parentLabel(selected)}
+            </p>
+          ) : (
+            <Select
+              label={`${info.parent === "region" ? "Region" : info.parent === "zone" ? "Zone" : "Stage"} on the map`}
+              id="draft-parent"
+              value={form.parentId ?? ""}
+              onChange={(e) => set({ parentId: e.target.value ? Number(e.target.value) : null })}
+              disabled={catalog.loading || (form.kind === "stage" && !regionId)}
+            >
+              <option value="">
+                {catalog.loading
+                  ? "Loading the map…"
+                  : catalog.error
+                    ? "Could not load the map"
+                    : `Choose a ${info.parent}…`}
+              </option>
+              {parents.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          )}
+          <Input
+            label={form.kind === "zone" ? "Zone name" : "Title"}
+            id="draft-title"
+            value={form.title}
+            onChange={(e) => set({ title: e.target.value })}
+            disabled={locked}
+            maxLength={120}
+          />
           <KindFields form={form} set={set} locked={locked} isNew={selected === null} />
           {errors.length > 0 && (
-            <ul role="alert" className="list-disc pl-5 font-body text-sm font-bold text-btn-danger">
-              {errors.map((message) => (
-                <li key={message}>{message}</li>
-              ))}
-            </ul>
+            <Alert>
+              <ul className="list-disc pl-5 text-sm font-bold text-(--neo-ink)">
+                {errors.map((message) => (
+                  <li key={message}>{message}</li>
+                ))}
+              </ul>
+            </Alert>
           )}
-          {notice && <output className="block font-body text-sm font-bold">{notice}</output>}
+          {notice && <output className="block text-sm font-bold">{notice}</output>}
           <div className="flex flex-wrap gap-2">
-            <Y2kButton type="submit" disabled={locked}>
-              SAVE
-            </Y2kButton>
+            <Button type="submit" disabled={locked}>
+              save
+            </Button>
             {selected && (
-              <Y2kButton type="button" variant="secondary" disabled={locked} onClick={submit}>
-                SUBMIT REV {selected.revision}
-              </Y2kButton>
+              <Button type="button" variant="ghost" disabled={locked} onClick={submit}>
+                submit rev {selected.revision}
+              </Button>
             )}
           </div>
         </form>
-      </Window>
+      </Card>
     </div>
   );
 }

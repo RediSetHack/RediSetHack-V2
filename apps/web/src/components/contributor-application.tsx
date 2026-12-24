@@ -4,13 +4,16 @@ import { useAuth } from "@clerk/nextjs";
 import { useState } from "react";
 import { CheckCircle2, Clock, Info } from "lucide-react";
 import { ApiError, applyAsContributor, type ContributorApplication } from "@/lib/api-client";
-import { FieldLabel, Window, Y2kButton, Y2kTextarea } from "@/components/y2k";
+import { Card, Button, Textarea } from "@/components/neo";
 
 /**
  * Shown on /contribute to a learner without the contributor role: apply,
  * wait for an admin's decision, or see why a past application was rejected.
  */
-export function ContributorApplicationPanel({ apiUrl, initial }: Readonly<{ apiUrl: string; initial: ContributorApplication | null }>) {
+export function ContributorApplicationPanel({
+  apiUrl,
+  initial,
+}: Readonly<{ apiUrl: string; initial: ContributorApplication | null }>) {
   const { getToken } = useAuth();
   const [application, setApplication] = useState(initial);
   const [motivation, setMotivation] = useState("");
@@ -32,33 +35,38 @@ export function ContributorApplicationPanel({ apiUrl, initial }: Readonly<{ apiU
 
   if (application?.status === "pending") {
     return (
-      <Window title="APPLICATION_PENDING.EXE">
+      <Card>
+        <h2 className="text-xl font-extrabold">application pending</h2>
         <div className="flex flex-col items-center gap-3 py-2 text-center">
-          <Clock aria-hidden="true" className="size-8 text-accent" />
-          <p className="font-pixel-lg text-lg leading-snug">Your application is awaiting admin approval.</p>
-          <p className="font-body text-sm font-bold text-muted-foreground">
-            You applied on {new Date(application.createdAt).toLocaleDateString()}. We&apos;ll unlock drafting once an admin approves it.
+          <Clock aria-hidden="true" className="size-8 text-(--neo-ink)" />
+          <p className="font-bold text-lg leading-snug">Your application is awaiting admin approval.</p>
+          <p className="text-sm font-bold text-(--neo-muted)">
+            You applied on {new Date(application.createdAt).toLocaleDateString()}. We&apos;ll unlock drafting once an
+            admin approves it.
           </p>
-          <blockquote className="w-full border-2 border-border bg-window-body p-3 text-left font-body text-sm">{application.motivation}</blockquote>
+          <blockquote className="w-full rounded-(--neo-radius-md) border-2 border-(--neo-ink) bg-(--neo-surface) p-3 text-left text-sm">
+            {application.motivation}
+          </blockquote>
         </div>
-      </Window>
+      </Card>
     );
   }
 
   if (application?.status === "approved") {
     return (
-      <Window title="APPLICATION_APPROVED.EXE">
+      <Card>
+        <h2 className="text-xl font-extrabold">application approved</h2>
         <div className="flex flex-col items-center gap-3 py-2 text-center">
-          <CheckCircle2 aria-hidden="true" className="size-8 text-accent" />
-          <p className="font-pixel-lg text-lg leading-snug">You&apos;re approved as a contributor!</p>
-          <p className="font-body text-sm font-bold text-muted-foreground">Sign out and back in to start drafting Stages.</p>
+          <CheckCircle2 aria-hidden="true" className="size-8 text-(--neo-ink)" />
+          <p className="font-bold text-lg leading-snug">You&apos;re approved as a contributor!</p>
+          <p className="text-sm font-bold text-(--neo-muted)">Sign out and back in to start drafting Stages.</p>
         </div>
-      </Window>
+      </Card>
     );
   }
 
   return (
-    <Window title="APPLY_AS_CONTRIBUTOR.EXE">
+    <Card>
       <form
         className="space-y-3"
         onSubmit={(e) => {
@@ -67,26 +75,41 @@ export function ContributorApplicationPanel({ apiUrl, initial }: Readonly<{ apiU
         }}
       >
         <div className="flex items-start gap-3">
-          <Info aria-hidden="true" className="mt-1 size-6 shrink-0 text-accent" />
+          <Info aria-hidden="true" className="mt-1 size-6 shrink-0 text-(--neo-ink)" />
           <div>
-            <h2 className="font-pixel-lg text-lg leading-snug">Apply as a contributor</h2>
-            <p className="font-body text-sm font-bold text-muted-foreground">
-              Contributors write Stages for other learners. Tell us why you&apos;d like to contribute; an admin reviews every application.
+            <h2 className="font-bold text-lg leading-snug">apply as a contributor</h2>
+            <p className="text-sm font-bold text-(--neo-muted)">
+              Contributors write Stages for other learners. Tell us why you&apos;d like to contribute; an admin reviews
+              every application.
             </p>
           </div>
         </div>
         {application?.status === "rejected" && (
-          <p className="border-2 border-border bg-window-body p-3 font-body text-sm">
+          <p className="rounded-(--neo-radius-md) border-2 border-(--neo-ink) bg-(--neo-surface) p-3 text-sm">
             <span className="font-bold">Your last application was not approved:</span> {application.reviewNote}
           </p>
         )}
         <div>
-          <FieldLabel htmlFor="contributor-motivation">Why do you want to contribute?</FieldLabel>
-          <Y2kTextarea id="contributor-motivation" value={motivation} onChange={(e) => setMotivation(e.target.value)} rows={5} maxLength={1000} required minLength={20} />
+          <Textarea
+            label="Why do you want to contribute?"
+            id="contributor-motivation"
+            value={motivation}
+            onChange={(e) => setMotivation(e.target.value)}
+            rows={5}
+            maxLength={1000}
+            required
+            minLength={20}
+          />
         </div>
-        {error && <p role="alert" className="font-body text-sm font-bold text-btn-danger">{error}</p>}
-        <Y2kButton type="submit" disabled={busy}>{busy ? "SENDING…" : "APPLY"}</Y2kButton>
+        {error && (
+          <p role="alert" className="text-sm font-bold text-(--neo-ink)">
+            {error}
+          </p>
+        )}
+        <Button type="submit" disabled={busy}>
+          {busy ? "sending…" : "apply"}
+        </Button>
       </form>
-    </Window>
+    </Card>
   );
 }

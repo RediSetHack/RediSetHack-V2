@@ -19,18 +19,28 @@ export function ReviewLesson({ blocks }: Readonly<{ blocks: readonly LessonBlock
         if (!cancelled) setViews(rendered);
       })
       .catch(() => {
-        if (!cancelled) setViews([<p key="error" role="alert" className="font-body text-sm font-bold text-btn-danger">Could not render this Lesson.</p>]);
+        if (!cancelled)
+          setViews([
+            <p key="error" role="alert" className="text-sm font-bold text-(--neo-ink)">
+              Could not render this Lesson.
+            </p>,
+          ]);
       });
     return () => {
       cancelled = true;
     };
   }, [blocks, valid]);
 
-  if (!valid) return <p role="alert" className="font-body text-sm font-bold text-btn-danger">Could not render this Lesson.</p>;
+  if (!valid)
+    return (
+      <p role="alert" className="text-sm font-bold text-(--neo-ink)">
+        Could not render this Lesson.
+      </p>
+    );
   if (blocks.length === 0) {
-    return <p className="font-body text-sm text-muted-foreground">This revision has no Lesson blocks.</p>;
+    return <p className="text-sm text-(--neo-muted)">This revision has no Lesson blocks.</p>;
   }
-  if (!views) return <output className="font-body text-sm text-muted-foreground">Rendering Lesson…</output>;
+  if (!views) return <output className="text-sm text-(--neo-muted)">Rendering Lesson…</output>;
   return (
     <div className="flex flex-col gap-3">
       {views.map((view, index) => (
