@@ -17,6 +17,11 @@ import { QuestSessionRunner } from "./quest-session-runner";
 import { SubmissionError, SubmissionResult } from "./quest-session-runner";
 
 describe("QuestSessionRunner", () => {
+  it("omits the detail paragraph when submission fails without details", () => {
+    const markup = renderToStaticMarkup(<SubmissionError onRetry={() => {}} />);
+    expect(markup).not.toContain("<p></p>");
+  });
+
   it("does not render a stray zero for an untagged question", () => {
     const markup = renderToStaticMarkup(
       <QuestSessionRunner
@@ -88,8 +93,8 @@ describe("QuestSessionRunner", () => {
       />,
     );
 
-    expect(safe).not.toContain("y2k-danger-pulse");
-    expect(danger).toContain("y2k-danger-pulse");
+    expect(safe).not.toContain("Time is running out");
+    expect(danger).toContain("Time is running out");
   });
 
   it("renders passed and failed result variants with badge multiplicity", () => {
@@ -129,16 +134,16 @@ describe("QuestSessionRunner", () => {
       />,
     );
 
-    expect(passed).toContain("QUEST PASSED!");
+    expect(passed).toContain("quest passed!");
     expect(passed).toContain("Score: 80%");
     expect(passed).toContain("Quest Master ×2");
-    expect(passed).toContain("REVIEW YOUR ANSWERS");
-    expect(passed).toContain("RETAKE QUEST");
-    expect(passed).toContain("BACK TO QUESTS");
-    expect(failed).toContain("QUEST NOT PASSED");
+    expect(passed).toContain("Review your answers");
+    expect(passed).toContain("Retake quest");
+    expect(passed).toContain("Back to quests");
+    expect(failed).toContain("quest not passed");
     expect(failed).toContain("Score: 40%");
     expect(failed).toContain("No XP awarded");
-    expect(failed).toContain("BADGES EARNED");
+    expect(failed).toContain("badges earned");
     expect(failed).toContain("No badges earned.");
   });
 
@@ -158,10 +163,10 @@ describe("QuestSessionRunner", () => {
       />,
     );
 
-    expect(markup).toContain("QUEST NOT PASSED");
+    expect(markup).toContain("quest not passed");
     expect(markup).toContain("Score: 0%");
-    expect(markup).toContain("TIME EXPIRED");
-    expect(markup).toContain("REVIEW YOUR ANSWERS");
+    expect(markup).toContain("Time expired");
+    expect(markup).toContain("Review your answers");
   });
 
   it("keeps the answers and offers a retry when a submission fails", () => {
@@ -172,7 +177,7 @@ describe("QuestSessionRunner", () => {
     expect(markup).toContain(
       "Failed to submit. Your answers are still here — try again.",
     );
-    expect(markup).toContain("RETRY");
+    expect(markup).toContain("Retry");
     expect(markup).toContain("Network request failed");
     expect(markup).toContain('role="alert"');
   });

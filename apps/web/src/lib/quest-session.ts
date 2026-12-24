@@ -76,7 +76,9 @@ export function isCountdownDanger(totalSeconds: number): boolean {
 export function countdownAnnouncement(totalSeconds: number): string | null {
   if (totalSeconds <= 0) return null;
   const remaining =
-    totalSeconds === 1 ? "1 second remaining" : `${totalSeconds} seconds remaining`;
+    totalSeconds === 1
+      ? "1 second remaining"
+      : `${totalSeconds} seconds remaining`;
   if (totalSeconds === 60 || totalSeconds === 30) {
     return remaining;
   }
@@ -138,11 +140,11 @@ export function questResultSummary(result: {
   outcome: "submitted" | "expired";
 }): QuestResultSummary {
   return {
-    headline: result.passed ? "QUEST PASSED!" : "QUEST NOT PASSED",
+    headline: result.passed ? "quest passed!" : "quest not passed",
     score: `Score: ${result.score}%`,
     note:
       result.outcome === "expired"
-        ? "TIME EXPIRED — the deadline passed before your answers were submitted, so no credit was given."
+        ? "Time expired — the deadline passed before your answers were submitted, so no credit was given."
         : null,
   };
 }

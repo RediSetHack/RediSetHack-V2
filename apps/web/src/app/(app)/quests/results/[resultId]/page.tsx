@@ -1,6 +1,11 @@
 import { auth } from "@clerk/nextjs/server";
-import { ApiError, getQuestResult, getQuests, type Quest } from "@/lib/api-client";
-import { ErrorAlert } from "@/components/y2k-dialog";
+import {
+  ApiError,
+  getQuestResult,
+  getQuests,
+  type Quest,
+} from "@/lib/api-client";
+import { Alert } from "@/components/neo";
 import { QuestResultNotFound } from "@/components/quest-result-not-found";
 import { QuestResultReviewPanel } from "@/components/quest-result-review";
 
@@ -12,7 +17,7 @@ export default async function QuestResultPage({
   const { resultId } = await params;
   const resultIdNumber = Number(resultId);
   const notFound = (
-    <div className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center p-6 sm:p-10">
+    <div className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center neo-page min-w-0 wrap-anywhere p-4 sm:p-10">
       <QuestResultNotFound />
     </div>
   );
@@ -36,11 +41,13 @@ export default async function QuestResultPage({
       return notFound;
     }
     return (
-      <div className="mx-auto w-full max-w-2xl flex-1 p-6 sm:p-10">
-        <ErrorAlert
-          message="This Result could not be loaded. Please try again later."
-          onRetry={() => window.location.reload()}
-        />
+      <div className="mx-auto w-full max-w-2xl flex-1 neo-page min-w-0 wrap-anywhere p-4 sm:p-10">
+        <Alert>
+          This result could not be loaded.{" "}
+          <a className="underline" href={`/quests/results/${resultIdNumber}`}>
+            Retry
+          </a>
+        </Alert>
       </div>
     );
   }
@@ -55,7 +62,7 @@ export default async function QuestResultPage({
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl flex-1 space-y-4 p-6 sm:p-10">
+    <div className="mx-auto w-full max-w-2xl flex-1 space-y-4 neo-page min-w-0 wrap-anywhere p-4 sm:p-10">
       <QuestResultReviewPanel
         review={review}
         questTitle={quest?.title ?? "Quest Review"}

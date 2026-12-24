@@ -1,43 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
-vi.mock("@/components/y2k-dialog", () => ({
-  ConfirmDialog: ({
-    title,
-    message,
-    confirmLabel,
-    cancelLabel,
-  }: {
-    title: string;
-    message: ReactNode;
-    confirmLabel: string;
-    cancelLabel: string;
-  }) => (
-    <div data-testid="confirm-dialog">
-      <p>{title}</p>
-      <div>{message}</div>
-      <button type="button">{cancelLabel}</button>
-      <button type="button">{confirmLabel}</button>
-    </div>
-  ),
-  ErrorAlert: ({ message }: { message: string }) => (
-    <div role="alert">
-      <p>{message}</p>
-    </div>
-  ),
-}));
-
 import type { Quest } from "@/lib/api-client";
-import {
-  QuestFilterTabs,
-  QuestList,
-  StartQuestDialogBody,
-} from "./quest-list";
+import { QuestFilterTabs, QuestList, StartQuestDialogBody } from "./quest-list";
 
 function makeQuest(overrides: Partial<Quest> = {}): Quest {
   return {
@@ -67,7 +36,7 @@ describe("Quest card fields", () => {
     expect(markup).toContain("05:00");
     expect(markup).toContain("Pass 70%");
     expect(markup).toContain("100 XP");
-    expect(markup).toContain("START");
+    expect(markup).toContain("Start quiz");
   });
 
   it("shows the best Result chip with the score of a passed Quest", () => {
@@ -130,9 +99,13 @@ describe("Start confirmation copy", () => {
 
 describe("QuestList states", () => {
   it("shows an error message when the Quests could not be loaded", () => {
-    const markup = renderToStaticMarkup(<QuestList quests={null} error={true} />);
+    const markup = renderToStaticMarkup(
+      <QuestList quests={null} error={true} />,
+    );
 
-    expect(markup).toContain("Quests could not be loaded. Please try again later.");
+    expect(markup).toContain(
+      "Quests could not be loaded. Please try again later.",
+    );
   });
 
   it("shows the empty state when there are no Quests at all", () => {

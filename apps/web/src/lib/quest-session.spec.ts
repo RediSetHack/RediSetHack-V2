@@ -175,7 +175,7 @@ describe("questResultSummary", () => {
     expect(
       questResultSummary({ passed: true, score: 80, outcome: "submitted" }),
     ).toEqual({
-      headline: "QUEST PASSED!",
+      headline: "quest passed!",
       score: "Score: 80%",
       note: null,
     });
@@ -185,7 +185,7 @@ describe("questResultSummary", () => {
     expect(
       questResultSummary({ passed: false, score: 40, outcome: "submitted" }),
     ).toEqual({
-      headline: "QUEST NOT PASSED",
+      headline: "quest not passed",
       score: "Score: 40%",
       note: null,
     });
@@ -197,9 +197,9 @@ describe("questResultSummary", () => {
       score: 0,
       outcome: "expired",
     });
-    expect(summary.headline).toBe("QUEST NOT PASSED");
+    expect(summary.headline).toBe("quest not passed");
     expect(summary.score).toBe("Score: 0%");
-    expect(summary.note).toContain("TIME EXPIRED");
+    expect(summary.note).toContain("Time expired");
   });
 });
 

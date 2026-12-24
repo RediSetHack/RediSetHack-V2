@@ -82,8 +82,8 @@ describe("QuestResultReviewPanel summary", () => {
       />,
     );
 
-    expect(markup).toContain("RETAKE QUEST");
-    expect(markup).toContain("BACK TO QUESTS");
+    expect(markup).toContain("Retake quest");
+    expect(markup).toContain("Back to quests");
     expect(markup).toContain('href="/quests/1/session"');
     expect(markup).toContain('href="/quests"');
   });

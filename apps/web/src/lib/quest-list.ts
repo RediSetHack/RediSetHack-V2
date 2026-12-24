@@ -1,10 +1,10 @@
 import type { Quest } from "@/lib/api-client";
 import { formatMmSs } from "@/lib/format";
 
-/** The Quest outcome vocabulary from `UI/PAGES.md` §0, plus "never taken". */
+/** The Quest outcome vocabulary, plus "never taken". */
 export type QuestOutcome = "passed" | "not-passed" | "not-taken";
 
-/** The client-side filter tabs on the Quests list (`UI/PAGES.md` §9). */
+/** The client-side filter tabs on the Quests list. */
 export type QuestFilter = "all" | "not-taken" | "passed";
 
 export const QUEST_FILTERS: ReadonlyArray<{
@@ -58,7 +58,7 @@ export function filterQuests(
   });
 }
 
-/** The start-confirmation dialog copy (`UI/PAGES.md` §9). */
+/** The start-confirmation dialog copy. */
 export function startQuestConfirmCopy(quest: Quest): {
   title: string;
   message: string;

@@ -15,38 +15,32 @@ import {
   type QuestFilter,
 } from "@/lib/quest-list";
 import {
-  buttonClasses,
-  EmptyState,
-  StatusChip,
-  Window,
-  XPChip,
-  Y2kButton,
-  Y2kInput,
-} from "@/components/y2k";
-import { ConfirmDialog, ErrorAlert } from "@/components/y2k-dialog";
-
+  Alert,
+  Button,
+  Card,
+  ConfirmDialog,
+  Input,
+  Tag,
+  XPPill,
+} from "@/components/neo";
 /** The filter tabs, controlled by the caller so the active tab is testable. */
 export function QuestFilterTabs({
   filter,
   onChange,
 }: Readonly<{ filter: QuestFilter; onChange: (filter: QuestFilter) => void }>) {
   return (
-    <fieldset className="flex flex-wrap gap-1 border-0 p-0">
+    <fieldset className="flex flex-wrap gap-3 min-w-0 border-0 p-0">
       <legend className="sr-only">Filter quests</legend>
       {QUEST_FILTERS.map((option) => (
-        <button
+        <Button
           key={option.id}
-          type="button"
           aria-pressed={filter === option.id}
           onClick={() => onChange(option.id)}
-          className={cn(
-            buttonClasses("secondary"),
-            "px-3 py-1.5",
-            filter === option.id && "bg-primary",
-          )}
+          variant={filter === option.id ? "primary" : "ghost"}
+          className="px-3"
         >
           {option.label}
-        </button>
+        </Button>
       ))}
     </fieldset>
   );
@@ -64,16 +58,16 @@ function StartQuestDialog({ quest }: Readonly<{ quest: Quest }>) {
 
   return (
     <>
-      <Y2kButton variant="primary" onClick={() => setOpen(true)}>
-        START
-      </Y2kButton>
+      <Button variant="primary" onClick={() => setOpen(true)}>
+        Start quiz
+      </Button>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
-        title={copy.title}
+        title={copy.title.toLowerCase()}
         message={<StartQuestDialogBody quest={quest} />}
-        confirmLabel="START QUEST"
-        cancelLabel="CANCEL"
+        confirmLabel="Start quest"
+        cancelLabel="Cancel"
         onConfirm={() => router.push(`/quests/${quest.id}/session`)}
       />
     </>
@@ -85,59 +79,58 @@ function QuestCard({ quest }: Readonly<{ quest: Quest }>) {
 
   return (
     <li>
-      <Window
-        title={quest.title}
-        actions={
-          quest.initialAssessment ? (
-            <span className="border-2 border-border bg-accent px-2 py-0.5 font-body text-[11px] font-semibold tracking-wide uppercase">
-              Initial assessment
-            </span>
-          ) : undefined
-        }
-      >
+      <Card className="p-4 sm:p-6">
+        <div className="flex flex-wrap justify-between gap-3">
+          <h2 className="text-2xl">{quest.title}</h2>
+          {quest.initialAssessment && <Tag>Initial assessment</Tag>}
+        </div>
         {quest.description && (
-          <p className="font-body text-sm font-bold text-muted-foreground">
+          <p className="text-sm font-bold text-(--neo-muted)">
             {quest.description}
           </p>
         )}
-        <dl className="mt-3 flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1 font-body text-[13px] font-bold text-foreground">
+        <dl className="mt-3 flex flex-wrap items-center gap-4">
+          <div className="inline-flex items-center gap-1 text-[13px] font-bold">
             <dt className="sr-only">Time limit</dt>
             <dd className="inline-flex items-center gap-1">
               <Clock aria-hidden="true" className="size-4" />
               {formatMmSs(quest.timeLimitSeconds)}
             </dd>
           </div>
-          <div className="border-2 border-border bg-window-body px-2 py-0.5 font-body text-[11px] font-semibold tracking-wide text-foreground uppercase">
+          <div>
             <dt className="sr-only">Passing score</dt>
             <dd>Pass {quest.passingScore}%</dd>
           </div>
           <div>
             <dt className="sr-only">XP reward</dt>
             <dd>
-              <XPChip xp={quest.xpReward} />
+              <XPPill xp={quest.xpReward} />
             </dd>
           </div>
           <div>
             <dt className="sr-only">Best Result</dt>
             <dd>
-              <StatusChip
-                status={outcome}
-                label={bestResultLabel(quest)}
-              />
+              <Tag
+                className={cn(
+                  outcome === "passed" && "bg-(--neo-teal)",
+                  outcome === "not-passed" && "bg-(--neo-pink)",
+                )}
+              >
+                {bestResultLabel(quest)}
+              </Tag>
             </dd>
           </div>
         </dl>
         <div className="mt-4 flex items-center justify-end">
           {quest.lockReason ? (
-            <output className="block font-body text-sm font-bold text-muted-foreground">
+            <output className="block text-sm font-bold text-(--neo-muted)">
               {quest.lockReason}
             </output>
           ) : (
             <StartQuestDialog quest={quest} />
           )}
         </div>
-      </Window>
+      </Card>
     </li>
   );
 }
@@ -159,26 +152,23 @@ export function QuestList({
 
   if (error || !quests) {
     return (
-      <ErrorAlert
-        message="Quests could not be loaded. Please try again later."
-        onRetry={() => window.location.reload()}
-      />
+      <Alert>
+        Quests could not be loaded. Please try again later.{" "}
+        <Button onClick={() => window.location.reload()}>Retry</Button>
+      </Alert>
     );
   }
 
   if (quests.length === 0) {
-    return (
-      <Window title="NO QUESTS">
-        <EmptyState title="No Quests available." />
-      </Window>
-    );
+    return <Card>No Quests available.</Card>;
   }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <QuestFilterTabs filter={filter} onChange={setFilter} />
-        <Y2kInput
+        <Input
+          label={<span className="sr-only">Search quests</span>}
           type="search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
@@ -189,9 +179,9 @@ export function QuestList({
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState title="No Quests match your filter." />
+        <Card>No quests match your filter.</Card>
       ) : (
-        <ul className="space-y-4">
+        <ul className="neo-stagger space-y-4">
           {filtered.map((quest) => (
             <QuestCard key={quest.id} quest={quest} />
           ))}

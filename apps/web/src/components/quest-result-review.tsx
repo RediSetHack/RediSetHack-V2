@@ -2,13 +2,7 @@ import Link from "next/link";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { QuestResultReview } from "@/lib/api-client";
-import {
-  buttonClasses,
-  EmptyState,
-  StatusChip,
-  Window,
-} from "@/components/y2k";
-
+import { Card, Star, Tag } from "@/components/neo";
 /** The Result's submission time, or a dash when the API sent no usable date. */
 export function formatSubmittedAt(submittedAt: string): string {
   const date = new Date(submittedAt);
@@ -46,7 +40,7 @@ function OptionMarker({
 }
 
 /**
- * The Result Review window: a summary of the submission plus every question
+ * The Result review: a summary of the submission plus every question
  * with the learner's answer and the correct answer marked with both an icon
  * and words, so the marking never relies on colour alone.
  */
@@ -68,55 +62,53 @@ export function QuestResultReviewPanel({
 
   return (
     <>
-      <Window title={`RESULT ${review.resultId}`}>
+      <Card className="relative">
+        <Star className="absolute -top-4 right-3 size-10" />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="font-pixel text-lg leading-relaxed text-foreground">
-              {questTitle}
-            </h1>
-            <p className="mt-2 font-pixel-lg text-xl text-foreground">
+            <h1 className="text-3xl">{questTitle}</h1>
+            <p className="mt-2 font-extrabold text-xl">
               Score: {review.score}%
             </p>
-            <p className="mt-2 font-body text-sm font-bold text-muted-foreground">
+            <p className="mt-2 text-sm font-bold text-(--neo-muted)">
               Submitted {formatSubmittedAt(review.submittedAt)}
             </p>
           </div>
-          <StatusChip
-            status={review.passed ? "passed" : "not-passed"}
-            label={review.passed ? "Passed" : "Not passed"}
-          />
+          <Tag
+            className={review.passed ? "bg-(--neo-teal)" : "bg-(--neo-pink)"}
+          >
+            {review.passed ? "Passed" : "Not passed"}
+          </Tag>
         </div>
-        <dl className="mt-4 grid grid-cols-2 gap-2 border-t-2 border-border pt-3 font-body text-sm font-bold">
+        <dl className="mt-4 grid grid-cols-2 gap-2 border-t-2 border-(--neo-ink) pt-3 text-sm font-bold">
           <div>
-            <dt className="text-muted-foreground">Passing score</dt>
-            <dd className="text-foreground">
-              {passingScore === null ? "—" : `${passingScore}%`}
-            </dd>
+            <dt className="text-(--neo-muted)">Passing score</dt>
+            <dd>{passingScore === null ? "—" : `${passingScore}%`}</dd>
           </div>
           <div>
-            <dt className="text-muted-foreground">XP awarded</dt>
-            <dd className="text-foreground">{xpAwarded} XP</dd>
+            <dt className="text-(--neo-muted)">XP awarded</dt>
+            <dd>{xpAwarded} XP</dd>
           </div>
         </dl>
-      </Window>
+      </Card>
 
       {review.breakdown.length === 0 ? (
-        <Window title="NO QUESTIONS">
-          <EmptyState title="No questions to review." />
-        </Window>
+        <Card>No questions to review.</Card>
       ) : (
-        <ol className="space-y-4">
+        <ol className="neo-stagger space-y-4">
           {review.breakdown.map((item, questionIndex) => (
             <li key={item.questionId}>
-              <Window title={`QUESTION ${questionIndex + 1}`}>
-                <div className="flex items-start justify-between gap-3">
-                  <p className="font-body text-base font-bold text-foreground">
-                    {item.prompt}
-                  </p>
-                  <StatusChip
-                    status={item.isCorrect ? "passed" : "not-passed"}
-                    label={item.isCorrect ? "Correct" : "Incorrect"}
-                  />
+              <Card flat className="p-4 sm:p-6">
+                <h2 className="mb-3 text-lg">question {questionIndex + 1}</h2>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <p className="text-base font-bold">{item.prompt}</p>
+                  <Tag
+                    className={
+                      item.isCorrect ? "bg-(--neo-teal)" : "bg-(--neo-pink)"
+                    }
+                  >
+                    {item.isCorrect ? "Correct" : "Incorrect"}
+                  </Tag>
                 </div>
                 <ul className="mt-3 space-y-2">
                   {item.options.map((option) => {
@@ -126,10 +118,9 @@ export function QuestResultReviewPanel({
                       <li
                         key={option.id}
                         className={cn(
-                          "flex items-center gap-2 border-2 border-border px-3 py-2 font-body text-sm font-bold shadow-[2px_2px_0_var(--border)]",
-                          isCorrect && "bg-[#59D98F] text-foreground",
-                          wasChosen && !isCorrect && "bg-btn-danger text-white",
-                          !isCorrect && !wasChosen && "bg-white text-muted-foreground",
+                          "flex flex-wrap items-center gap-2 rounded-(--neo-radius-md) border-2 border-(--neo-ink) p-3 font-semibold",
+                          isCorrect && "bg-(--neo-teal)",
+                          wasChosen && !isCorrect && "bg-(--neo-pink)",
                         )}
                       >
                         <OptionMarker
@@ -137,7 +128,7 @@ export function QuestResultReviewPanel({
                           wasChosen={wasChosen}
                         />
                         <span>{option.text}</span>
-                        <span className="ml-auto flex flex-wrap gap-1 font-pixel text-[8px] leading-relaxed uppercase">
+                        <span className="ml-auto flex flex-wrap gap-1 text-xs">
                           {isCorrect && <span>Correct answer</span>}
                           {wasChosen && <span>Your answer</span>}
                         </span>
@@ -146,22 +137,25 @@ export function QuestResultReviewPanel({
                   })}
                 </ul>
                 {item.chosenOptionId === null && (
-                  <p className="mt-2 font-body text-sm font-bold text-muted-foreground">
+                  <p className="mt-2 text-sm font-bold text-(--neo-muted)">
                     Not answered
                   </p>
                 )}
-              </Window>
+              </Card>
             </li>
           ))}
         </ol>
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Link href={`/quests/${review.questId}/session`} className={buttonClasses("primary")}>
-          RETAKE QUEST
+        <Link
+          href={`/quests/${review.questId}/session`}
+          className="neo-button neo-primary neo-press"
+        >
+          Retake quest
         </Link>
-        <Link href="/quests" className={buttonClasses("secondary")}>
-          BACK TO QUESTS
+        <Link href="/quests" className="neo-button neo-ghost neo-press">
+          Back to quests
         </Link>
       </div>
     </>
