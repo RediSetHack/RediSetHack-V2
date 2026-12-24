@@ -44,3 +44,9 @@ describe("contributor draft form", () => {
     expect(form).toMatchObject({ kind: "quest", parentId: 3, timeLimitSeconds: 90, passingScore: 60, questions });
   });
 });
+
+it("reports invalid Stage and Quest rewards before sending a revision", () => {
+  const quest = { title: "Quiz", description: "", timeLimitSeconds: 60, passingScore: 70, xpReward: 201, questions: [] };
+  const errors = validateForm({ ...blankForm("stage"), xpReward: 101, quests: [quest] }, false);
+  expect(errors).toEqual(expect.arrayContaining([expect.stringContaining("Stage XP"), expect.stringContaining("Quest 1 · Quest XP"), expect.stringContaining("Quest 1 · Questions")]));
+});

@@ -1,3 +1,4 @@
+import { ReviewDraft } from "@/app/(app)/admin/review/review-draft";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -20,6 +21,8 @@ const row: ReviewQueueItem = {
   zoneId: 10,
   title: "Loops in disguise",
   lessonContent: [],
+  xpReward: 0,
+  quests: [],
   status: "submitted",
   revision: 3,
   submittedRevision: 2,
@@ -34,6 +37,8 @@ const record = (overrides: Partial<ReviewDecisionRecord>): ReviewDecisionRecord 
   revision: 2,
   title: "Loops in disguise",
   lessonContent: [],
+  xpReward: 0,
+  quests: [],
   decision: "approved",
   reviewerId: "admin",
   reason: "Looks good",
@@ -100,4 +105,13 @@ describe("contributor lesson rendering", () => {
     expect(html).not.toContain("<script>");
     expect(html).not.toContain("<img");
   });
+});
+
+it("shows the proposed rewards and answer key with the Stage", () => {
+  const quest = {
+    title: "Loop quiz", description: "Choose one", timeLimitSeconds: 90, passingScore: 70, xpReward: 125,
+    questions: [{ id: "q", prompt: "Repeat?", options: [{ id: "a", text: "for" }, { id: "b", text: "if" }], correctOptionId: "a" }],
+  };
+  const html = renderToStaticMarkup(<ReviewDraft draft={{ ...row, kind: "stage", zoneId: 10, lessonContent: [], xpReward: 55, quests: [quest] }} />);
+  for (const value of ["55 XP", "Loop quiz", "125 XP", "90s", "70%", "Choose one", "Repeat?", "✔ for", "○ if"]) expect(html).toContain(value);
 });

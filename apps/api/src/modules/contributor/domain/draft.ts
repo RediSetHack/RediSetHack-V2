@@ -5,7 +5,7 @@ type Difficulty = Extract<ContributorDraft, { kind: "ctf" }>["difficulty"];
 
 /** What a draft proposes, per kind. The parent is fixed at creation; a CTF keeps only its flag's hash. */
 export type DraftContent =
-  | { kind: "stage"; zoneId: number; title: string; lessonContent: AuthoredLessonBlock[] }
+  | Pick<Extract<ContributorDraft, { kind: "stage" }>, "kind" | "zoneId" | "title" | "lessonContent" | "xpReward" | "quests">
   | { kind: "zone"; regionId: number; title: string; description: string }
   | { kind: "quest"; stageId: number; title: string; description: string; timeLimitSeconds: number; passingScore: number; questions: QuestQuestionAuthoring[] }
   | { kind: "ctf"; stageId: number; title: string; category: string; difficulty: Difficulty; brief: string; artifactName: string; artifact: string; flagHash: string };

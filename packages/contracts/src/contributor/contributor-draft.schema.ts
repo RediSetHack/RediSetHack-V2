@@ -24,8 +24,21 @@ const title = z.string().trim().min(1, "Title is required").max(120, "Title is a
 const optionalText = (max: number) => z.string().trim().max(max).default("");
 const required = (label: string, max: number) => z.string().trim().min(1, `${label} is required`).max(max, `${label} is at most ${max} characters`);
 
+export const StageProposalSchema = z.object({
+  xpReward: z.number().int().min(0).max(100).default(0),
+  quests: z.array(z.strictObject({
+    title: z.string().trim().min(1, "Title is required"),
+    description: z.string().default(""),
+    timeLimitSeconds: z.number().int().positive().default(60),
+    passingScore: z.number().int().min(0).max(100).default(70),
+    xpReward: z.number().int().min(0).max(200).default(0),
+    questions: QuestAuthoringQuestionsSchema,
+  })).default([]),
+});
+export type StageProposal = z.infer<typeof StageProposalSchema>;
+
 /** Kind-specific fields a contributor edits; the parent (zone/region/stage) is fixed at creation. */
-const StageBody = z.object({ kind: z.literal("stage"), title, lessonContent: z.array(AuthoredLessonBlockSchema).max(100, "A Lesson has at most 100 blocks") });
+const StageBody = StageProposalSchema.extend({ kind: z.literal("stage"), title, lessonContent: z.array(AuthoredLessonBlockSchema).max(100, "A Lesson has at most 100 blocks") });
 const ZoneBody = z.object({ kind: z.literal("zone"), title, description: optionalText(2000) });
 const QuestBody = z.object({
   kind: z.literal("quest"),
@@ -115,7 +128,7 @@ export const ContributorReviewSchema = ContributorDraftSchema.and(z.object({ own
 export const ContributorReviewQueueSchema = z.array(ContributorReviewSchema);
 export type ContributorReview = z.infer<typeof ContributorReviewSchema>;
 
-export const ContributorDraftReviewSchema = z.object({
+export const ContributorDraftReviewSchema = StageProposalSchema.extend({
   id: z.number().int().positive(),
   draftId: z.number().int().positive(),
   revision: z.number().int().positive(),

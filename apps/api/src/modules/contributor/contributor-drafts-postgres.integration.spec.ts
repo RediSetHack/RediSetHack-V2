@@ -109,6 +109,34 @@ describe.skipIf(!databaseUrl)('Contributor drafts through HTTP with PostgreSQL',
     expect(results.filter((r) => r.status === 409)).toHaveLength(2);
   });
 
+  it('freezes proposed rewards and Quests for review without exposing them to learners', async () => {
+    const quest = {
+      title: 'Private quiz ' + suffix, description: 'Review only', timeLimitSeconds: 90, passingScore: 70, xpReward: 200,
+      questions: [{ id: 'q', prompt: 'Private prompt ' + suffix, options: [{ id: 'a', text: 'Yes' }, { id: 'b', text: 'No' }], correctOptionId: 'a' }],
+    };
+    const proposal = { xpReward: 100, quests: [quest] };
+    const draft = await create();
+    expect(draft).toMatchObject({ xpReward: 0, quests: [] });
+    const edit = (revision: number) => http().put(api(`/${draft.id}`)).set(as(owner)).send({ revision, ...body, ...proposal });
+    expect((await edit(1).expect(200)).body).toMatchObject({ ...proposal, revision: 2 });
+    await edit(1).expect(409);
+    await http().post(api(`/${draft.id}/submit`)).set(as(owner)).send({ revision: 2 }).expect(201);
+    await edit(2).expect(409);
+    const detail = await http().get(`/v1/api/admin/contributor-drafts/${draft.id}`).set(as(reviewer)).expect(200);
+    expect(detail.body).toMatchObject(proposal);
+    for (const path of ['/v1/api/quests', '/v1/api/discover', `/v1/api/zones/${zoneId}/stages`]) {
+      const response = await http().get(path).set(as(learner)).expect(200);
+      expect(response.text).not.toContain(quest.title);
+      expect(response.text).not.toContain(quest.questions[0]!.prompt);
+    }
+    await http().post(`/v1/api/admin/contributor-drafts/${draft.id}/review`).set(as(reviewer))
+      .send({ decision: 'revision-needed', reason: 'Change the reward.' }).expect(201);
+    const changed = await http().put(api(`/${draft.id}`)).set(as(owner)).send({ revision: 2, ...body, xpReward: 5, quests: [] }).expect(200);
+    expect(changed.body).toMatchObject({ revision: 3, xpReward: 5, quests: [] });
+    const history = await http().get(api(`/${draft.id}/reviews`)).set(as(owner)).expect(200);
+    expect(ContributorDraftReviewListSchema.parse(history.body)).toMatchObject([{ ...proposal, revision: 2 }]);
+  });
+
   it('gives field-level validation feedback and keeps parents consistent', async () => {
     const bad = await http().post(api()).set(as(owner)).send({ zoneId, title: ' ', lessonContent: [{ type: 'text', content: '' }, { type: 'image', url: 'x', alt: '' }] }).expect(400);
     expect(bad.body.issues.map((i: { path: string }) => i.path)).toEqual(expect.arrayContaining(['title', 'lessonContent.0.content']));
